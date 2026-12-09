@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TME-Insight — Complete Project Walkthrough</title>
+<style>
+  :root{
+    --bg:#14171C; --surface:#1A1E25; --surface2:#21262F; --border:#2B313C;
+    --text:#ECEEF2; --muted:#A0A8B7; --dim:#6B7383;
+    --violet:#7B68EE; --violet-l:#9D8FF5; --rose:#D65A8F;
+    --green:#3FB984; --amber:#E0A43A; --red:#E05D6F; --blue:#569CD6;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .layout{display:grid; grid-template-columns:290px minmax(0,1fr); min-height:100vh}
+
+  /* ---------- sidebar ---------- */
+  aside{
+    position:sticky; top:0; align-self:start; height:100vh; overflow-y:auto;
+    background:#0F1115; border-right:1px solid var(--border); padding:26px 18px 60px;
+  }
+  aside .brand{display:flex; align-items:center; gap:10px; margin-bottom:6px}
+  aside .logo{
+    width:30px;height:30px;border-radius:9px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--violet),var(--rose));
+  }
+  aside .brand b{font-size:15px; letter-spacing:-.2px}
+  aside .sub{color:var(--dim); font-size:11.5px; letter-spacing:.09em; text-transform:uppercase; margin:0 0 22px 2px}
+  aside nav a{
+    display:block; color:var(--muted); text-decoration:none; font-size:13.5px;
+    padding:5px 10px; border-radius:7px; border-left:2px solid transparent;
+  }
+  aside nav a:hover{color:var(--text); background:#171B21}
+  aside nav a.h{color:var(--text); font-weight:650; margin-top:16px; font-size:12px;
+    letter-spacing:.08em; text-transform:uppercase; border-left-color:var(--violet); padding-left:10px}
+  aside nav a.sub2{padding-left:22px; font-size:12.8px}
+  aside .foot{margin-top:26px; padding-top:16px; border-top:1px solid var(--border); color:var(--dim); font-size:11.5px}
+
+  /* ---------- main ---------- */
+  main{padding:44px 52px 120px; max-width:1080px}
+  header.hero{margin-bottom:40px; padding-bottom:28px; border-bottom:1px solid var(--border)}
+  header.hero h1{font-size:34px; line-height:1.15; margin:0 0 10px; letter-spacing:-.9px}
+  header.hero .tag{
+    display:inline-block; font-size:11.5px; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--violet-l); border:1px solid #3A3557; background:#1E1B2E;
+    padding:3px 9px; border-radius:99px; margin-bottom:16px;
+  }
+  header.hero p{color:var(--muted); margin:0; max-width:70ch}
+
+  h2{
+    font-size:25px; letter-spacing:-.5px; margin:56px 0 6px; padding-top:18px;
+    display:flex; align-items:baseline; gap:12px;
+  }
+  h2 .n{
+    font-size:12px; font-weight:700; color:var(--violet-l); background:#1E1B2E;
+    border:1px solid #3A3557; border-radius:6px; padding:2px 7px; letter-spacing:.04em;
+  }
+  h2 + .lede{color:var(--muted); margin:0 0 22px; max-width:74ch}
+  h3{font-size:17.5px; margin:34px 0 10px; letter-spacing:-.2px}
+  h4{font-size:14.5px; margin:22px 0 8px; color:var(--violet-l); letter-spacing:.01em}
+  p{margin:0 0 13px; max-width:78ch}
+  ul,ol{margin:0 0 15px; padding-left:22px; max-width:78ch}
+  li{margin:5px 0}
+  li code,p code,td code,th code{font-size:.88em}
+
+  code,.path{
+    font-family:var(--mono); font-size:12.9px; background:#0E1015;
+    border:1px solid #262B34; border-radius:5px; padding:1.5px 5px; color:#B9C2D0;
+    white-space:nowrap;
+  }
+  .path{color:#C9A9E0; border-color:#332C44; background:#171420}
+
+  pre{
+    background:#0E1015; border:1px solid #262B34; border-radius:10px;
+    padding:16px 18px; overflow-x:auto; margin:0 0 18px; font-size:12.9px; line-height:1.6;
+  }
+  pre code{background:none; border:0; padding:0; color:#C6CEDA; white-space:pre}
+  pre .c{color:#6B7383}
+  pre .k{color:#9D8FF5}
+  pre .s{color:#7EC699}
+  pre .n{color:#E0A43A}
+
+  table{width:100%; border-collapse:collapse; margin:0 0 20px; font-size:13.6px}
+  thead th{
+    text-align:left; font-size:11.5px; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--dim); border-bottom:1px solid var(--border); padding:8px 12px 8px 0; font-weight:600;
+  }
+  tbody td{border-bottom:1px solid #1F242C; padding:8px 12px 8px 0; vertical-align:top; color:var(--muted)}
+  tbody tr:last-child td{border-bottom:0}
+  tbody td:first-child{color:var(--text)}
+  td.num{font-family:var(--mono); font-size:12.5px; color:#C9A9E0; white-space:nowrap}
+
+  .box{
+    background:var(--surface); border:1px solid var(--border); border-radius:12px;
+    padding:18px 20px; margin:0 0 20px;
+  }
+  .box h4{margin-top:0}
+  .say{
+    border-left:3px solid var(--violet); background:#1B1927; border-radius:0 10px 10px 0;
+    padding:14px 18px; margin:0 0 18px; color:#D8D2F0; font-style:italic;
+  }
+  .say b{font-style:normal; color:var(--violet-l); display:block; font-size:11px;
+    letter-spacing:.1em; text-transform:uppercase; margin-bottom:6px; font-weight:700}
+  .warn{border-left:3px solid var(--amber); background:#241F14; border-radius:0 10px 10px 0;
+    padding:14px 18px; margin:0 0 18px; color:#E8D6AE}
+  .warn b{color:var(--amber); display:block; font-size:11px; letter-spacing:.1em;
+    text-transform:uppercase; margin-bottom:6px}
+  .ok{border-left:3px solid var(--green); background:#16211C; border-radius:0 10px 10px 0;
+    padding:14px 18px; margin:0 0 18px; color:#BFE6D3}
+  .ok b{color:var(--green); display:block; font-size:11px; letter-spacing:.1em;
+    text-transform:uppercase; margin-bottom:6px}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+  .grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px}
+  .card .k{font-family:var(--mono); font-size:20px; color:var(--violet-l); display:block; margin-bottom:2px}
+  .card .l{font-size:12px; color:var(--dim); letter-spacing:.02em}
+
+  .pill{display:inline-block; font-size:11px; padding:1.5px 8px; border-radius:99px;
+    border:1px solid #333A46; color:var(--muted); font-family:var(--mono)}
+  .pill.g{border-color:#2C5C46; color:#7EC699; background:#16211C}
+  .pill.a{border-color:#5C4A24; color:#E0A43A; background:#241F14}
+  .pill.r{border-color:#5C2C34; color:#E05D6F; background:#241619}
+
+  .flow{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 20px}
+  .flow .n2{background:var(--surface2); border:1px solid var(--border); border-radius:8px;
+    padding:7px 12px; font-size:12.5px; font-family:var(--mono); color:#B9C2D0}
+  .flow .ar{color:var(--violet); font-size:15px}
+
+  .stage{display:grid; grid-template-columns:34px 1fr; gap:12px; margin:0 0 6px}
+  .stage .i{font-family:var(--mono); font-size:11.5px; color:var(--violet-l);
+    background:#1E1B2E; border:1px solid #3A3557; border-radius:6px; height:24px;
+    display:flex; align-items:center; justify-content:center; margin-top:2px}
+  .stage .b{padding-bottom:14px; border-bottom:1px solid #1F242C; margin-bottom:14px}
+  .stage .b b{display:block; font-size:14.5px; margin-bottom:3px}
+  .stage .b span{color:var(--muted); font-size:13.6px}
+
+  details{background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    padding:0 18px; margin:0 0 10px}
+  details[open]{padding-bottom:6px}
+  summary{cursor:pointer; padding:13px 0; font-weight:600; font-size:14.5px; color:var(--text);
+    list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"▸"; color:var(--violet); margin-right:9px; display:inline-block;
+    transition:transform .15s}
+  details[open] summary::before{transform:rotate(90deg)}
+  summary:hover{color:var(--violet-l)}
+  details p:last-child{margin-bottom:12px}
+
+  .toc-note{color:var(--dim); font-size:12.5px; margin-top:8px}
+  hr{border:0; border-top:1px solid var(--border); margin:44px 0}
+
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    aside{position:static; height:auto; border-right:0; border-bottom:1px solid var(--border)}
+    aside nav{column-count:2; column-gap:14px}
+    aside nav a.h{break-after:avoid}
+    main{padding:28px 20px 80px}
+    .grid2,.grid3{grid-template-columns:1fr}
+    header.hero h1{font-size:26px}
+  }
+  @media print{
+    aside{display:none} .layout{display:block} main{padding:0; max-width:none}
+    body{background:#fff; color:#111} .box,.card,details,pre,table{break-inside:avoid}
+    h2{break-after:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside>
+  <div class="brand"><div class="logo"></div><b>TME-Insight</b></div>
+  <div class="sub">Project walkthrough</div>
+  <nav>
+    <a class="h" href="#intro">Start here</a>
+    <a href="#intro">What the system is</a>
+    <a href="#map">Repository map</a>
+    <a href="#numbers">Key numbers</a>
+
+    <a class="h" href="#fe">Frontend</a>
+    <a class="sub2" href="#fe-stack">Stack</a>
+    <a class="sub2" href="#fe-start">Startup sequence</a>
+    <a class="sub2" href="#fe-chain">The 4-layer chain</a>
+    <a class="sub2" href="#fe-providers">Providers</a>
+    <a class="sub2" href="#fe-api">ApiService</a>
+    <a class="sub2" href="#fe-router">Router &amp; guards</a>
+    <a class="sub2" href="#fe-screens">Screens</a>
+    <a class="sub2" href="#fe-upload">Upload flow</a>
+    <a class="sub2" href="#fe-poll">Polling</a>
+    <a class="sub2" href="#fe-overlay">Overlay &amp; polygon</a>
+    <a class="sub2" href="#fe-ui">Theme &amp; responsive</a>
+    <a class="sub2" href="#fe-test">Tests</a>
+
+    <a class="h" href="#be">Backend</a>
+    <a class="sub2" href="#be-layers">Layering</a>
+    <a class="sub2" href="#be-start">Startup</a>
+    <a class="sub2" href="#be-upload">Upload phase</a>
+    <a class="sub2" href="#be-pipe">The 16 stages</a>
+    <a class="sub2" href="#be-math">The maths</a>
+    <a class="sub2" href="#be-spatial">Spatial &amp; policy</a>
+    <a class="sub2" href="#be-db">Data model</a>
+    <a class="sub2" href="#be-sec">Security</a>
+    <a class="sub2" href="#be-fail">Failures</a>
+    <a class="sub2" href="#be-test">Tests</a>
+
+    <a class="h" href="#contract">The contract</a>
+    <a href="#contract">Frontend ↔ backend</a>
+    <a href="#endpoints">All 28 endpoints</a>
+
+    <a class="h" href="#defence">Defence prep</a>
+    <a href="#qa">Likely questions</a>
+    <a href="#limits">Known limits</a>
+    <a href="#script">The 60-second answer</a>
+  </nav>
+  <div class="foot">
+    Built from the running code, not from memory.<br>
+    Verified: 35 backend tests pass in 7.51s.
+  </div>
+</aside>
+
+<main>
+
+<header class="hero">
+  <div class="tag">Final Year Project · Defence Guide</div>
+  <h1>TME-Insight — how the whole system works</h1>
+  <p>Frontend and backend, file by file. Every number here was read from the code or produced by running it. Use the sidebar to jump to a section, or open this on a second screen and follow along while you revise.</p>
+</header>
+
+<!-- ============================================================ -->
+<h2 id="intro"><span class="n">00</span>What the system is</h2>
+<p class="lede">A pathologist-assisted tool for H&amp;E microscopy: find nuclei, type them, let a human confirm tumour context, then describe the spatial tumour microenvironment.</p>
+
+<div class="grid3">
+  <div class="card"><span class="k">Flutter</span><span class="l">Upload, review, annotate</span></div>
+  <div class="card"><span class="k">FastAPI</span><span class="l">Validate, authorise, orchestrate</span></div>
+  <div class="card"><span class="k">TorchScript</span><span class="l">Local model, no internet</span></div>
+  <div class="card"><span class="k">Supabase</span><span class="l">PostgreSQL + auth</span></div>
+  <div class="card"><span class="k">Redis / RQ</span><span class="l">Background analysis queue</span></div>
+  <div class="card"><span class="k">ReportLab</span><span class="l">Deterministic PDF</span></div>
+</div>
+
+<h3>The one-line summary</h3>
+<div class="say"><b>Say this</b>
+"The app never touches the database. It sends HTTP requests to FastAPI, which checks who you are, runs the model in a background worker, and stores the results. The phone only ever holds the public key and the user's login token."
+</div>
+
+<!-- ============================================================ -->
+<h2 id="map"><span class="n">01</span>Repository map</h2>
+<p class="lede">Where everything lives. Paths are relative to the project root.</p>
+
+<pre><code>TME-Insight/
+├── README.md                      setup + overview
+├── docs/
+│   ├── ARCHITECTURE.md            runtime + sequence diagrams
+│   ├── PROJECT_ANALYSIS.md        independent audit
+│   └── implementation/WP-00..20   work-package records
+│
+├── <span class="k">Backend/</span>
+│   ├── main.py                    <span class="c">FastAPI app, 28 routes, startup</span>
+│   ├── requirements.txt
+│   ├── start_fastapi.sh           <span class="c">checks venv, .env, model, then runs</span>
+│   ├── pytest.ini
+│   ├── migrations/
+│   │   ├── 20260826_core_schema.sql      <span class="c">3 core tables + RLS</span>
+│   │   └── 20260827_tme_insight_v2.sql   <span class="c">8 additive tables</span>
+│   ├── scripts/seed_patients.py
+│   ├── app/
+│   │   ├── routers/               <span class="c">auth, patients, sessions, analytics, analysis_v2</span>
+│   │   ├── services/              <span class="c">analysis, quality, image_asset, spatial, tme_policy,</span>
+│   │   │                          <span class="c">tumor_context, artifact, report</span>
+│   │   ├── ml/                    <span class="c">model_manager, preprocessing, tiling, predictor,</span>
+│   │   │                          <span class="c">postprocessing, calibration, stitching</span>
+│   │   ├── repositories/          <span class="c">analysis_repository.py</span>
+│   │   ├── domain/                <span class="c">frozen data types</span>
+│   │   ├── middleware/            <span class="c">auth, error_handler, rate_limit</span>
+│   │   ├── workers/               <span class="c">queue.py, analysis_worker.py</span>
+│   │   ├── db/supabase_client.py
+│   │   ├── utils/                 <span class="c">access_control.py, logging.py</span>
+│   │   └── model_weights/tme_nuclei_v2/   <span class="c">114 MB bundle</span>
+│   └── tests/
+│       ├── test_security.py
+│       └── v2/                    8 test files, 35 tests
+│
+└── <span class="k">Frontend/</span>
+    ├── pubspec.yaml
+    ├── lib/
+    │   ├── main.dart              <span class="c">entry point</span>
+    │   ├── config/app_config.dart <span class="c">compile-time config</span>
+    │   ├── router/app_router.dart <span class="c">go_router + guards</span>
+    │   ├── services/api_service.dart
+    │   ├── providers/             <span class="c">auth, patient, session, dashboard, analytics</span>
+    │   ├── models/                <span class="c">6 model files</span>
+    │   ├── screens/               <span class="c">17 screens</span>
+    │   ├── widgets/               <span class="c">app_shell, platform_ui, analysis/</span>
+    │   └── theme/app_theme.dart
+    ├── test/                      <span class="c">10 widget + 5 unit files</span>
+    ├── integration_test/
+    └── linux/ android/            <span class="c">generated platform runners</span>
+</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="numbers"><span class="n">02</span>Key numbers</h2>
+<p class="lede">If you remember nothing else, remember these.</p>
+
+<table>
+<thead><tr><th>Number</th><th>What it is</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td class="num">35</td><td>Backend tests, all passing (7.51 s)</td><td><span class="path">tests/v2/</span></td></tr>
+<tr><td class="num">28</td><td>Application API routes</td><td><span class="path">main.py</span></td></tr>
+<tr><td class="num">11</td><td>Database tables (3 core + 8 additive)</td><td><span class="path">migrations/</span></td></tr>
+<tr><td class="num">100 MB</td><td>Maximum upload, enforced server-side</td><td><span class="path">analysis_v2.py:119</span></td></tr>
+<tr><td class="num">256 × 256</td><td>Tile size fed to the model</td><td><span class="path">tiling.py</span></td></tr>
+<tr><td class="num">64 px</td><td>Tile overlap (stride = 192)</td><td><span class="path">tiling.py:56</span></td></tr>
+<tr><td class="num">0.25 µm/px</td><td>Scale the model expects</td><td><span class="path">model_manifest.json</span></td></tr>
+<tr><td class="num">132</td><td>Numbers describing one nucleus</td><td><span class="path">postprocess.json</span></td></tr>
+<tr><td class="num">0.95 / 0.55</td><td>Confidence bar: neoplastic / others</td><td><span class="path">calibration.json</span></td></tr>
+<tr><td class="num">20 / 60 µm</td><td>HOT / EXCLUDED / COLD cut-offs</td><td><span class="path">tme_policy.py</span></td></tr>
+<tr><td class="num">2 s</td><td>Client polling interval (max 40 min)</td><td><span class="path">session_provider.dart</span></td></tr>
+<tr><td class="num">16</td><td>Pipeline stages</td><td><span class="path">analysis_service.py:37</span></td></tr>
+</tbody>
+</table>
+
+<hr>
+
+<!-- ============================================================ -->
+<h2 id="fe"><span class="n">03</span>Frontend</h2>
+<p class="lede">Flutter + Riverpod + go_router + Dio. The client is deliberately thin: it shows state and collects clinician input.</p>
+
+<h3 id="fe-stack">The stack — 8 packages</h3>
+<table>
+<thead><tr><th>Package</th><th>Job</th><th>Where used</th></tr></thead>
+<tbody>
+<tr><td><b>Flutter</b></td><td>The framework — everything is a widget</td><td>all</td></tr>
+<tr><td><b>flutter_riverpod</b> <span class="pill">^2.4.0</span></td><td>State: loading / data / error</td><td><span class="path">lib/providers/</span></td></tr>
+<tr><td><b>go_router</b> <span class="pill">^17.3.0</span></td><td>Which page to show + role guards</td><td><span class="path">lib/router/app_router.dart</span></td></tr>
+<tr><td><b>dio</b> <span class="pill">5.9.1</span></td><td>HTTP client — the "driver"</td><td><span class="path">lib/services/api_service.dart</span></td></tr>
+<tr><td><b>supabase_flutter</b></td><td>Login only (issues the JWT)</td><td><span class="path">lib/providers/auth_provider.dart</span></td></tr>
+<tr><td><b>fl_chart</b></td><td>Pie, bar and line charts</td><td><span class="path">analytics_screen.dart</span>, <span class="path">patient_detail_screen.dart</span></td></tr>
+<tr><td><b>image_picker</b></td><td>Pick the slide image</td><td><span class="path">upload_screen.dart</span></td></tr>
+<tr><td><b>path_provider</b></td><td>Folder to save the PDF</td><td>report download</td></tr>
+</tbody>
+</table>
+<p><span class="pill">dev only</span> <code>mocktail</code> for test doubles · <code>flutter_lints</code></p>
+
+<h3 id="fe-start">The startup sequence</h3>
+<p>File: <span class="path">lib/main.dart</span> — only 37 lines, but every line matters.</p>
+
+<pre><code>void main() async {
+  WidgetsFlutterBinding.ensureInitialized();   <span class="c">// 1. connect to native OS</span>
+  AppConfig.validate();                        <span class="c">// 2. fail fast if config missing</span>
+  await Supabase.initialize(...);              <span class="c">// 3. connect to login service</span>
+  runApp(const ProviderScope(child: MyApp())); <span class="c">// 4. plug in Riverpod, start UI</span>
+}</code></pre>
+
+<table>
+<thead><tr><th>Step</th><th>Line</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>1</td><td class="num">main.dart:9</td><td><code>ensureInitialized()</code> — bind Dart to the native platform before async work</td></tr>
+<tr><td>2</td><td class="num">main.dart:11</td><td><code>AppConfig.validate()</code> — throws immediately if Supabase keys are empty</td></tr>
+<tr><td>3</td><td class="num">main.dart:12-18</td><td><code>Supabase.initialize()</code> with <code>debug: false</code> so tokens are never logged</td></tr>
+<tr><td>4</td><td class="num">main.dart:20</td><td><code>ProviderScope</code> — the container that holds all providers</td></tr>
+<tr><td>5</td><td class="num">main.dart:28</td><td><code>ref.watch(appRouterProvider)</code> — get the router</td></tr>
+<tr><td>6</td><td class="num">main.dart:30</td><td><code>MaterialApp.router</code> — hand control to go_router</td></tr>
+</tbody>
+</table>
+
+<h4>How config actually works — the tattoo rule</h4>
+<p>File: <span class="path">lib/config/app_config.dart</span></p>
+<pre><code>static const supabaseUrl = String.fromEnvironment(<span class="s">'SUPABASE_URL'</span>);
+static const apiBaseUrl = String.fromEnvironment(
+  <span class="s">'API_BASE_URL'</span>, defaultValue: <span class="s">'http://127.0.0.1:8000'</span>);</code></pre>
+
+<div class="warn"><b>Important</b>
+<code>String.fromEnvironment</code> is <b>not</b> runtime file reading. The values are compiled into the binary. Editing <code>.env</code> and pressing hot reload does nothing — you must restart. Think of it as a tattoo: you can't edit it by changing the paperwork.</div>
+
+<p>That is why the real start command includes the file:</p>
+<pre><code>cd Frontend
+flutter pub get
+flutter run -d linux --dart-define-from-file=.env</code></pre>
+
+<div class="warn"><b>README is wrong</b>
+The root <code>README.md</code> says just <code>flutter run</code>. That crashes at step 2 with "Missing SUPABASE_URL". Use the command above.</div>
+
+<h3 id="fe-chain">The 4-layer chain</h3>
+<p class="lede">This is the answer to "how does the app get data?" Say it in this order.</p>
+
+<div class="flow">
+  <span class="n2">Screen</span><span class="ar">→</span>
+  <span class="n2">Provider</span><span class="ar">→</span>
+  <span class="n2">ApiService</span><span class="ar">→</span>
+  <span class="n2">Dio</span><span class="ar">→</span>
+  <span class="n2">FastAPI</span>
+</div>
+
+<table>
+<thead><tr><th>Layer</th><th>Responsibility</th><th>Never does</th></tr></thead>
+<tbody>
+<tr><td>Screen</td><td>Buttons, layout, taps</td><td>No URLs, no HTTP</td></tr>
+<tr><td>Provider</td><td>Loading / data / error state</td><td>No raw network code</td></tr>
+<tr><td>ApiService</td><td>Endpoint paths, headers, multipart, bytes</td><td>No UI decisions</td></tr>
+<tr><td>Dio</td><td>Actual TCP + HTTP</td><td>Knows nothing about your domain</td></tr>
+</tbody>
+</table>
+
+<div class="say"><b>Say this</b>
+"A screen never talks to the network. It watches a provider; the provider calls ApiService; ApiService uses Dio. If the server address changes, I edit one line in one file."
+</div>
+
+<h3 id="fe-providers">Every provider</h3>
+<table>
+<thead><tr><th>Provider</th><th>File</th><th>Type</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>apiServiceProvider</code></td><td class="path">patient_provider.dart:6</td><td>Provider</td><td>Hands out the shared ApiService singleton</td></tr>
+<tr><td><code>patientListProvider</code></td><td class="path">patient_provider.dart:11</td><td>FutureProvider</td><td>All patients for this clinician</td></tr>
+<tr><td><code>patientDetailProvider</code></td><td class="path">patient_provider.dart:18</td><td>.family</td><td>One patient by ID</td></tr>
+<tr><td><code>patientSessionsProvider</code></td><td class="path">patient_provider.dart:26</td><td>.family</td><td>Sessions for one patient</td></tr>
+<tr><td><code>patientNotifierProvider</code></td><td class="path">patient_provider.dart:67</td><td>StateNotifier</td><td>Create patient + loading state</td></tr>
+<tr><td><code>authStateProvider</code></td><td class="path">auth_provider.dart:6</td><td>StreamProvider</td><td>Supabase auth events</td></tr>
+<tr><td><code>currentUserProvider</code></td><td class="path">auth_provider.dart:11</td><td>Provider</td><td>The logged-in user</td></tr>
+<tr><td><code>userRoleProvider</code></td><td class="path">auth_provider.dart:18</td><td>Provider</td><td>admin / clinician / patient</td></tr>
+<tr><td><code>sessionDetailProvider</code></td><td class="path">session_provider.dart:9</td><td>.family</td><td>One biopsy session</td></tr>
+<tr><td><b><code>v2AnalysisProvider</code></b></td><td class="path">session_provider.dart:24</td><td>StreamProvider</td><td><b>Polls status every 2 s</b></td></tr>
+<tr><td><code>v2CellsProvider</code></td><td class="path">session_provider.dart:43</td><td>.family</td><td>Paginated cell list</td></tr>
+<tr><td><code>v2OverlayProvider</code></td><td class="path">session_provider.dart:48</td><td>.family</td><td>Overlay PNG as bytes</td></tr>
+<tr><td><code>sessionNotifierProvider</code></td><td class="path">session_provider.dart:129</td><td>StateNotifier</td><td>Upload, update context, retry</td></tr>
+<tr><td><code>dashboardProvider</code></td><td class="path">dashboard_provider.dart:9</td><td>FutureProvider</td><td>Patients + recent activity</td></tr>
+<tr><td><code>patientTrendProvider</code></td><td class="path">dashboard_provider.dart:37</td><td>.family</td><td>TME score over time</td></tr>
+<tr><td><code>adminUsersProvider</code></td><td class="path">dashboard_provider.dart:66</td><td>FutureProvider</td><td>User directory (admin)</td></tr>
+<tr><td><code>analyticsProvider</code></td><td class="path">analytics_provider.dart:5</td><td>FutureProvider</td><td>Platform statistics</td></tr>
+</tbody>
+</table>
+
+<h4>watch vs read</h4>
+<pre><code><span class="c">// inside build() — subscribe, rebuild on change</span>
+final api = ref.<span class="k">watch</span>(apiServiceProvider);
+
+<span class="c">// inside a function/onPressed — grab once, don't subscribe</span>
+final api = ref.<span class="k">read</span>(apiServiceProvider);</code></pre>
+<p>See both in <span class="path">patient_provider.dart</span>: <code>watch</code> at line 12, <code>read</code> at line 47.</p>
+
+<h3 id="fe-api">ApiService — the whole contract</h3>
+<p>File: <span class="path">lib/services/api_service.dart</span> (228 lines). It is a <b>singleton</b>: <code>factory ApiService() =&gt; _instance</code>, so one Dio and one interceptor for the whole app.</p>
+
+<pre><code>_dio = Dio(BaseOptions(
+  baseUrl: AppConfig.apiBaseUrl,            <span class="c">// e.g. http://192.168.100.44:8000</span>
+  connectTimeout: Duration(seconds: 30),
+  receiveTimeout: Duration(seconds: 30),
+  contentType: <span class="s">'application/json'</span>,
+));
+
+_dio.interceptors.add(InterceptorsWrapper(
+  onRequest: (options, handler) async {
+    final token = _supabase.auth.currentSession?.accessToken;
+    if (token != null) options.headers[<span class="s">'Authorization'</span>] = <span class="s">'Bearer $token'</span>;
+    return handler.next(options);
+  },
+));</code></pre>
+
+<div class="box"><h4>Why Dio and not package:http</h4>
+<p>Three things come free: a <b>base URL</b> (line 20), an <b>interceptor</b> that attaches the JWT to all 20 methods (lines 28–38), and <b>multipart upload</b> (lines 128–140).</p></div>
+
+<table>
+<thead><tr><th>Method</th><th>Line</th><th>HTTP call</th></tr></thead>
+<tbody>
+<tr><td><code>getPatients</code></td><td class="num">42</td><td>GET <code>/patients/</code></td></tr>
+<tr><td><code>getPatient</code></td><td class="num">51</td><td>GET <code>/patients/{id}</code></td></tr>
+<tr><td><code>createPatient</code></td><td class="num">60</td><td>POST <code>/patients/</code></td></tr>
+<tr><td><code>createSession</code></td><td class="num">83</td><td>POST <code>/sessions/</code></td></tr>
+<tr><td><code>getSession</code></td><td class="num">101</td><td>GET <code>/sessions/{id}</code></td></tr>
+<tr><td><code>getPatientSessions</code></td><td class="num">110</td><td>GET <code>/patients/{id}/sessions</code></td></tr>
+<tr><td><b><code>startV2Analysis</code></b></td><td class="num">120</td><td>POST <code>/v2/sessions/{id}/analysis</code> <span class="pill">multipart</span></td></tr>
+<tr><td><code>getV2Analysis</code></td><td class="num">144</td><td>GET <code>/v2/analysis/{id}</code></td></tr>
+<tr><td><code>getLatestV2AnalysisForSession</code></td><td class="num">149</td><td>GET <code>/v2/sessions/{id}/analysis</code></td></tr>
+<tr><td><code>retryV2Analysis</code></td><td class="num">156</td><td>POST <code>/v2/analysis/{id}/retry</code></td></tr>
+<tr><td><code>generateV2Report</code></td><td class="num">161</td><td>POST <code>/v2/analysis/{id}/report</code></td></tr>
+<tr><td><code>downloadV2Report</code></td><td class="num">166</td><td>GET <code>/v2/analysis/{id}/report</code> <span class="pill">to disk</span></td></tr>
+<tr><td><code>getV2Cells</code></td><td class="num">173</td><td>GET <code>/v2/analysis/{id}/cells</code></td></tr>
+<tr><td><code>getV2Overlay</code></td><td class="num">188</td><td>GET <code>/v2/analysis/{id}/overlay</code> <span class="pill">bytes</span></td></tr>
+<tr><td><code>updateV2TumorContext</code></td><td class="num">196</td><td>POST <code>/v2/analysis/{id}/tumor-context</code></td></tr>
+<tr><td><code>getAnalyticsSummary</code></td><td class="num">214</td><td>GET <code>/analytics/summary</code></td></tr>
+<tr><td><code>getAdminUsers</code></td><td class="num">223</td><td>GET <code>/auth/admin/users</code></td></tr>
+</tbody>
+</table>
+
+<h3 id="fe-router">Router and guards</h3>
+<p>File: <span class="path">lib/router/app_router.dart</span></p>
+
+<pre><code>final appRouterProvider = Provider&lt;GoRouter&gt;((ref) {
+  return GoRouter(
+    initialLocation: <span class="s">'/'</span>,
+    refreshListenable: _GoRouterRefreshStream(
+      Supabase.instance.client.auth.onAuthStateChange),  <span class="c">// wakes the guard</span>
+    redirect: (context, state) { <span class="c">/* the bouncer */</span> },
+    routes: [...],
+  );
+});</code></pre>
+
+<div class="box"><h4>The router is built once</h4>
+<p>It is a plain <code>Provider</code>: lazy, cached, not auto-disposed. Navigating 50 times does not rebuild it. That is why it <b>cannot</b> react to login by rebuilding — instead <code>refreshListenable</code> listens to Supabase's auth stream and calls <code>notifyListeners()</code>, which makes go_router re-run <code>redirect</code>.</p></div>
+
+<table>
+<thead><tr><th>Route</th><th>Gate</th></tr></thead>
+<tbody>
+<tr><td><code>/</code></td><td>public — landing page</td></tr>
+<tr><td><code>/login</code>, <code>/register</code></td><td>redirect to dashboard if already signed in</td></tr>
+<tr><td><code>/admin</code>, <code>/analytics</code></td><td><span class="pill a">admin</span></td></tr>
+<tr><td><code>/add-patient</code>, <code>/upload</code></td><td><span class="pill a">clinician</span></td></tr>
+<tr><td><code>/patients</code></td><td><span class="pill r">admin blocked</span></td></tr>
+<tr><td><code>/patients/:id</code>, <code>/sessions/:id</code>, <code>/v2/analysis/:id</code></td><td><span class="pill r">no route guard</span></td></tr>
+</tbody>
+</table>
+
+<div class="warn"><b>Known gap</b>
+Three deep-link routes have no redirect guard. Authorization is therefore enforced by the backend, not the router. Say it that way — it is the correct architecture, and it is also true.</div>
+
+<p><code>ShellRoute</code> keeps the sidebar and bottom nav alive between pages, so the shell does not rebuild on every navigation. Every route is named, so navigation uses <code>context.goNamed('patients')</code>.</p>
+
+<h3 id="fe-screens">Screens</h3>
+<table>
+<thead><tr><th>File</th><th>Lines</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td class="path">project_overview_screen.dart</td><td class="num">3,847</td><td>Public marketing page — 74 private widget classes</td></tr>
+<tr><td class="path">analysis_v2_screen.dart</td><td class="num">520</td><td>Progress, failure, retry, polygon dialog, report actions</td></tr>
+<tr><td class="path">upload_screen.dart</td><td class="num">444</td><td>Pick image, enter MPP, choose mode, start</td></tr>
+<tr><td class="path">dashboard_screen.dart</td><td class="num">402</td><td>Role router → clinician dashboard</td></tr>
+<tr><td class="path">patient_detail_screen.dart</td><td class="num">383</td><td>Record, sessions, trend line chart</td></tr>
+<tr><td class="path">analytics_screen.dart</td><td class="num">379</td><td>Pie + bar charts (admin)</td></tr>
+<tr><td class="path">patient_list_screen.dart</td><td class="num">259</td><td>Searchable roster</td></tr>
+<tr><td class="path">add_patient_screen.dart</td><td class="num">247</td><td>Create form</td></tr>
+<tr><td class="path">register_screen.dart</td><td class="num">246</td><td>Sign-up with validation</td></tr>
+<tr><td class="path">report_history_screen.dart</td><td class="num">239</td><td>Completed reports</td></tr>
+<tr><td class="path">profile_screen.dart</td><td class="num">169</td><td>Identity + role</td></tr>
+<tr><td class="path">login_screen.dart</td><td class="num">167</td><td>Sign in</td></tr>
+<tr><td class="path">admin_dashboard_screen.dart</td><td class="num">144</td><td>Platform metrics</td></tr>
+<tr><td class="path">user_management_screen.dart</td><td class="num">135</td><td>Read-only user directory</td></tr>
+<tr><td class="path">patient_dashboard_screen.dart</td><td class="num">112</td><td>Patient "my record"</td></tr>
+<tr><td class="path">splash_screen.dart</td><td class="num">99</td><td>Initial redirect</td></tr>
+<tr><td class="path">widgets/analysis/analysis_workspace.dart</td><td class="num">2,729</td><td>5-tab review workspace — 38 classes</td></tr>
+</tbody>
+</table>
+
+<p><b>The five review tabs:</b> Overview · Nuclei · Tumour context · TME interpretation · Report.</p>
+
+<h3 id="fe-upload">Upload flow</h3>
+<div class="flow">
+  <span class="n2">image_picker</span><span class="ar">→</span>
+  <span class="n2">bytes</span><span class="ar">→</span>
+  <span class="n2">createSession</span><span class="ar">→</span>
+  <span class="n2">FormData</span><span class="ar">→</span>
+  <span class="n2">POST /v2/…/analysis</span><span class="ar">→</span>
+  <span class="n2">202 + run ID</span>
+</div>
+
+<pre><code>final form = FormData.fromMap({
+  <span class="s">'file'</span>: MultipartFile.fromBytes(bytes, filename: filename),
+  <span class="s">'analysis_mode'</span>: analysisMode,
+  if (mpp != null) <span class="s">'mpp_x'</span>: mpp,
+  if (mpp != null) <span class="s">'mpp_y'</span>: mpp,
+  <span class="s">'tumor_region_mode'</span>: <span class="s">'WHOLE_ROI'</span>,
+});</code></pre>
+
+<div class="say"><b>Say this</b>
+"The image travels as multipart form data, not base64. Base64 would inflate it by about a third. I send the MPP the doctor typed, if they know it — otherwise the backend marks scale untrusted."
+</div>
+
+<h3 id="fe-poll">How progress works</h3>
+<p>File: <span class="path">lib/providers/session_provider.dart:24</span></p>
+<pre><code>final v2AnalysisProvider =
+    StreamProvider.family&lt;AnalysisV2, String&gt;((ref, analysisRunId) async* {
+  for (var attempt = 0; attempt &lt; 1200; attempt++) {
+    final analysis = AnalysisV2(await apiService.getV2Analysis(analysisRunId));
+    yield analysis;                    <span class="c">// push an update to the UI</span>
+    if (analysis.isComplete) return;   <span class="c">// done</span>
+    if (analysis.isFailed) { throw ... } <span class="c">// stop with error</span>
+    await Future.delayed(const Duration(seconds: 2));
+  }
+  throw TimeoutException(...);
+});</code></pre>
+<p>1200 attempts × 2 s = <b>40 minutes</b> maximum, then it gives up.</p>
+
+<div class="say"><b>Say this</b>
+"Polling is simpler than WebSockets and survives a dropped connection — the next request just asks again. The job is identified by an ID, so reconnecting resumes nothing but the questions. Analysis takes minutes, so two-second polling is cheap."
+</div>
+
+<h3 id="fe-overlay">Overlay zoom and the tumour polygon</h3>
+<h4>Zoom</h4>
+<p><code>InteractiveViewer</code> + a <code>TransformationController</code> so the buttons can drive the same transform (<span class="path">analysis_workspace.dart:1413</span>). A 4000×4000 slide on a 6-inch phone is unusable without zoom.</p>
+
+<h4>The polygon — your best UI answer</h4>
+<p>File: <span class="path">analysis_v2_screen.dart:405-460</span></p>
+<pre><code><span class="c">// store taps as FRACTIONS, not screen pixels</span>
+_normalizedPoints.add(Offset(
+  (details.localPosition.dx / constraints.maxWidth).clamp(0, 1),
+  (details.localPosition.dy / constraints.maxHeight).clamp(0, 1),
+));
+
+<span class="c">// convert to real pixels only when saving</span>
+point.dx * widget.sourceWidth,
+point.dy * widget.sourceHeight,</code></pre>
+
+<div class="say"><b>Say this — it sounds expert</b>
+"I store the taps as fractions of the image, not screen pixels. So the polygon stays correct on a phone or a 4K monitor. I convert to source pixels only at the boundary where it's sent to the backend. The painter draws with <code>CustomPainter</code> and scales the same fractions into whatever size it is given."
+</div>
+
+<h3 id="fe-ui">Theme and responsive layout</h3>
+<p>File: <span class="path">lib/theme/app_theme.dart</span></p>
+<pre><code><span class="c">// H&amp;E stain-inspired scientific accents</span>
+static const primary   = Color(0xFF7B68EE); <span class="c">// Hematoxylin violet-blue</span>
+static const secondary = Color(0xFFD65A8F); <span class="c">// Eosin rose</span></code></pre>
+
+<div class="say"><b>Say this</b>
+"The theme is dark because pathologists read slides on a dim screen — a bright UI would hurt contrast judgement on the H&amp;E image. The two accent colours are taken from the actual stains."
+</div>
+
+<table>
+<thead><tr><th>Width</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td class="num">≥ 900</td><td>Desktop — sidebar, multi-column grids</td></tr>
+<tr><td class="num">760–900</td><td>Tablet — narrower, scrollable nav</td></tr>
+<tr><td class="num">&lt; 760</td><td>Phone — bottom nav, single column</td></tr>
+</tbody>
+</table>
+<p>Uses <code>LayoutBuilder</code>, not <code>MediaQuery</code>, because it gives the space available to <i>that widget</i> — which matters inside a sidebar.</p>
+
+<h4>Role-based navigation</h4>
+<table>
+<thead><tr><th>Role</th><th>Tabs (<span class="path">app_shell.dart:86</span>)</th></tr></thead>
+<tbody>
+<tr><td>clinician</td><td>Home · Patients · New biopsy · Reports · Profile</td></tr>
+<tr><td>admin</td><td>Overview · Users · Analytics · Profile</td></tr>
+<tr><td>patient</td><td>My record · Reports · Profile</td></tr>
+</tbody>
+</table>
+
+<h3 id="fe-test">Frontend tests</h3>
+<p>15 test files, ~60 test declarations, 143 expectations.</p>
+<table>
+<thead><tr><th>Area</th><th>Covered</th></tr></thead>
+<tbody>
+<tr><td>Models</td><td>JSON parsing, all six TME states</td></tr>
+<tr><td>Providers</td><td>Success and error paths via <code>overrideWith</code></td></tr>
+<tr><td>Auth screens</td><td>Login 9 cases, register 10 cases</td></tr>
+<tr><td>Role UI</td><td><code>ProviderScope(overrides: ...)</code> per role</td></tr>
+<tr><td>Workspace</td><td>Three viewports</td></tr>
+<tr><td>Landing page</td><td>Overflow at 1440 / 1000 / 390</td></tr>
+</tbody>
+</table>
+<div class="warn"><b>Be honest if asked</b>
+Flutter on this machine is a broken snap package, so <code>flutter test</code> cannot run here. Say: "I have 60 frontend tests written; they can't run on this machine because the SDK is broken. On a working install they pass." Do not claim a live result you cannot show.</div>
+
+<hr>
+
+<!-- ============================================================ -->
+<h2 id="be"><span class="n">04</span>Backend</h2>
+<p class="lede">FastAPI, four layers, one background worker, a local TorchScript model.</p>
+
+<h3 id="be-layers">Layering</h3>
+<table>
+<thead><tr><th>Layer</th><th>Files</th><th>Job</th><th>Never does</th></tr></thead>
+<tbody>
+<tr><td>API</td><td class="path">main.py</td><td>HTTP, routes, dependency injection</td><td>No ML maths</td></tr>
+<tr><td>Router</td><td class="path">routers/*.py</td><td>Validate input, check permission</td><td>No DB queries for results</td></tr>
+<tr><td>Service</td><td class="path">services/*.py</td><td>Orchestration, QC, spatial, policy, reports</td><td>No HTTP</td></tr>
+<tr><td>ML</td><td class="path">ml/*.py</td><td>Pure maths on arrays</td><td><b>No database access</b></td></tr>
+<tr><td>Repository</td><td class="path">repositories/</td><td>SQL via supabase-py</td><td>No business rules</td></tr>
+<tr><td>Domain</td><td class="path">domain/*.py</td><td>Frozen dataclasses + validation</td><td>No I/O</td></tr>
+</tbody>
+</table>
+
+<h3 id="be-start">Startup</h3>
+<p>File: <span class="path">main.py:40-84</span> (the lifespan)</p>
+<div class="stage"><div class="i">1</div><div class="b"><b>Production checks</b><span>No <code>SUPABASE_JWT_SECRET</code> → refuse to start. Wildcard CORS → refuse to start.</span></div></div>
+<div class="stage"><div class="i">2</div><div class="b"><b>ModelManager()</b><span>Loads <code>model.pt</code> (116 MB) and <code>instance_classifier.pt</code> once, into memory.</span></div></div>
+<div class="stage"><div class="i">3</div><div class="b"><b>Checksum verification</b><span><code>CHECKSUMS.sha256</code> checked for every bundle file. Tampering = refuse to boot.</span></div></div>
+<div class="stage"><div class="i">4</div><div class="b"><b>Manifest contract</b><span>Class order, patch size, 7 outputs, PyTorch/TorchScript, exactly 5 classes.</span></div></div>
+<div class="stage"><div class="i">5</div><div class="b"><b>Queue selection</b><span><code>ENV=production</code> → RQ + Redis. Otherwise → single-thread dev executor.</span></div></div>
+<div class="stage"><div class="i">6</div><div class="b"><b>Dry run</b><span>One forward pass to prove shapes and finite values before serving.</span></div></div>
+
+<h3 id="be-upload">Upload phase — before any ML</h3>
+<p>File: <span class="path">analysis_service.py:94-179</span> (<code>prepare_analysis</code>)</p>
+
+<h4>Step 1 — resolve the scale, in priority order</h4>
+<p>File: <span class="path">ml/preprocessing.py:66-123</span></p>
+<table>
+<thead><tr><th>#</th><th>Source</th><th>Trusted</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>openslide.mpp-x</code></td><td><span class="pill g">yes</span></td></tr>
+<tr><td>2</td><td><code>tiff.mpp-x</code> (already µm)</td><td><span class="pill g">yes</span></td></tr>
+<tr><td>3</td><td>Doctor typed MPP</td><td><span class="pill g">yes</span></td></tr>
+<tr><td>4</td><td>Magnification × lookup policy</td><td><span class="pill g">yes</span></td></tr>
+<tr><td>5</td><td>Nothing usable</td><td><span class="pill r">no → untrusted</span></td></tr>
+</tbody>
+</table>
+<p>Every value must be <b>positive and finite</b>. <code>0</code>, <code>-1</code>, <code>NaN</code> and <code>"abc"</code> all become "unknown". If only X is supplied, X is reused for Y.</p>
+
+<h4>Step 2 — the H&amp;E gate</h4>
+<p>File: <span class="path">services/quality_service.py:63-160</span>. Deterministic, not learned.</p>
+<table>
+<thead><tr><th>Condition</th><th>Threshold</th><th>Rejects</th></tr></thead>
+<tbody>
+<tr><td>Chromatic tissue</td><td>≥ 5%</td><td>greyscale</td></tr>
+<tr><td>Purple/magenta hue</td><td>≥ 20% of coloured pixels</td><td>blue photos, landscapes</td></tr>
+<tr><td>Hematoxylin</td><td>≥ 15%</td><td>non-nuclear stains</td></tr>
+<tr><td>Third stain</td><td>mean ≤ 0.10</td><td>trichrome and others</td></tr>
+</tbody>
+</table>
+<p>All four must pass. Score = 0.20·colour + 0.35·hue + 0.35·hematoxylin + 0.10·no-third-stain.</p>
+
+<div class="say"><b>Say this</b>
+"The hue test exists because a blue photograph contains plenty of optical density and would otherwise pass as hematoxylin. Four conditions, all deterministic, so I can explain every rejection. A learned OOD classifier is future work."
+</div>
+
+<h4>Step 3 — persist immutably</h4>
+<ul>
+<li>SHA-256 of the exact bytes</li>
+<li>Original bytes written to disk — never re-encoded</li>
+<li>Row in <code>image_assets</code></li>
+<li>Second upload to the same session → <b>409 Conflict</b></li>
+</ul>
+
+<h3 id="be-pipe">The 16 stages</h3>
+<p>File: <span class="path">analysis_service.py:181-338</span> (<code>execute_analysis</code>). Stage names defined at line 37.</p>
+
+<div class="stage"><div class="i">01</div><div class="b"><b>VALIDATING_IMAGE</b><span>Reload image, re-run H&amp;E gate, QC: size ≥ 64 px, tissue ≥ 1%, blur variance ≥ 5, blown-out ≤ 80%. QC fail → run completes as <code>NOT_ASSESSABLE</code>.</span></div></div>
+<div class="stage"><div class="i">02</div><div class="b"><b>RESAMPLING</b><span><code>scale_x = source_mpp / 0.25</code>. Enlarge with <code>INTER_LINEAR</code>, shrink with <code>INTER_AREA</code>. Records a <code>SourceTransform</code> for every coordinate.</span></div></div>
+<div class="stage"><div class="i">03</div><div class="b"><b>TISSUE_MASKING</b><span>Colourful OR darker than background, then a close operation. Skips empty glass.</span></div></div>
+<div class="stage"><div class="i">04</div><div class="b"><b>TILING</b><span>256×256, overlap 64, stride 192. Last tile snapped to the edge. Tiles &lt; 5% tissue skipped. Short edges padded white and marked invalid.</span></div></div>
+<div class="stage"><div class="i">05</div><div class="b"><b>NUCLEAR_INFERENCE</b><span>ImageNet normalisation from the manifest, batches of 4, 7 output tensors, per-batch timing and VRAM.</span></div></div>
+<div class="stage"><div class="i">06</div><div class="b"><b>INSTANCE_RECONSTRUCTION</b><span>Foreground ≥ 0.45 → seeds ≥ 0.6 → boundary = 0.6·HV + 0.4·contour → watershed.</span></div></div>
+<div class="stage"><div class="i">07</div><div class="b"><b>132-D descriptor</b><span>32 interior + 32 ring (3 px) + 64 tile context + 4 shape = 132. Refuses NaN.</span></div></div>
+<div class="stage"><div class="i">08</div><div class="b"><b>Classify &amp; fuse</b><span>Object classifier 0.7 + pixel evidence 0.3 → 5 probabilities.</span></div></div>
+<div class="stage"><div class="i">09</div><div class="b"><b>CALIBRATION</b><span>Temperature 0.9471 + per-class bias. Accept needs confidence, entropy ≤ 0.85 and margin ≥ 0.05.</span></div></div>
+<div class="stage"><div class="i">10</div><div class="b"><b>STITCHING</b><span>Union-find. Duplicate if IoU ≥ 0.20, or both on a border and ≤ 3 px apart. Cell ID = <code>uuid5</code> of sorted source tiles → deterministic.</span></div></div>
+<div class="stage"><div class="i">11</div><div class="b"><b>PERSISTING_CELLS</b><span>Cells to <code>cell_instances</code>. <code>output_json</code> keeps only the first 100 as a summary.</span></div></div>
+<div class="stage"><div class="i">12</div><div class="b"><b>SPATIAL_ANALYSIS</b><span>Only accepted cells. KDTree nearest neighbour both directions. Refuses to run if scale untrusted.</span></div></div>
+<div class="stage"><div class="i">13</div><div class="b"><b>TME_INTERPRETATION</b><span>Versioned policy, 10 checks in order, six outcomes, no coercion.</span></div></div>
+<div class="stage"><div class="i">14</div><div class="b"><b>RENDERING_ARTIFACTS</b><span>overlay.png, tissue_mask.png, cells.geojson, diagnostics.json.</span></div></div>
+<div class="stage"><div class="i">15</div><div class="b"><b>COMPLETE</b><span>Counts per class (total / accepted / uncertain), artifacts registered.</span></div></div>
+<div class="stage"><div class="i">16</div><div class="b"><b>FAILED</b><span>Any exception → failure code and message persisted, re-raised.</span></div></div>
+
+<h3 id="be-math">The maths, with the real numbers</h3>
+<p class="lede">From <span class="path">model_weights/tme_nuclei_v2/postprocess.json</span> and <span class="path">calibration.json</span>.</p>
+
+<div class="grid2">
+  <div class="box">
+    <h4>Watershed</h4>
+    <table>
+      <tbody>
+      <tr><td>Foreground threshold</td><td class="num">0.45</td></tr>
+      <tr><td>Seed threshold</td><td class="num">0.60</td></tr>
+      <tr><td>Min nucleus size</td><td class="num">10 px</td></tr>
+      <tr><td>Min marker size</td><td class="num">4 px</td></tr>
+      <tr><td>HV boundary weight</td><td class="num">0.6</td></tr>
+      <tr><td>Contour weight</td><td class="num">0.4</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box">
+    <h4>Calibration &amp; acceptance</h4>
+    <table>
+      <tbody>
+      <tr><td>Method</td><td class="num">temperature + bias</td></tr>
+      <tr><td>Temperature</td><td class="num">0.9471</td></tr>
+      <tr><td>Neoplastic min conf.</td><td class="num">0.95</td></tr>
+      <tr><td>Other four classes</td><td class="num">0.55</td></tr>
+      <tr><td>Max normalised entropy</td><td class="num">0.85</td></tr>
+      <tr><td>Min top1−top2 margin</td><td class="num">0.05</td></tr>
+      <tr><td>Instance vs pixel blend</td><td class="num">0.7 / 0.3</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="box"><h4>The neoplastic trade-off — a strong answer</h4>
+<p>At threshold 0.95 the recorded operating point is:</p>
+<table>
+<tbody>
+<tr><td>Precision</td><td class="num">0.856</td></tr>
+<tr><td>Recall</td><td class="num">0.463</td></tr>
+<tr><td>Coverage</td><td class="num">0.169</td></tr>
+<tr><td>True positives / false positives</td><td class="num">1068 / 179</td></tr>
+</tbody>
+</table>
+<p>Only ~17% of neoplastic nuclei are auto-accepted; the rest stay <b>uncertain</b> for the pathologist.</p>
+</div>
+
+<div class="say"><b>Say this</b>
+"The neoplastic threshold is 0.95 because a false neoplastic label is the most damaging error. The price is that only 17% of neoplastic nuclei are auto-accepted — the rest remain uncertain for human review. That is a deliberate choice of precision over recall."
+</div>
+
+<h4>Why watershed works</h4>
+<p>Two touching nuclei look like one blob. The seeds say "there are two centres here". Watershed floods outward from each seed and meets at the boundary. Two objects instead of one.</p>
+
+<h4>Why the descriptor has a ring</h4>
+<p>32 numbers inside the nucleus, 32 in a 3-pixel ring around it, 64 for the whole tile, 4 for shape. The ring lets the classifier use neighbourhood context — which is why it is called a <b>contextual</b> descriptor.</p>
+
+<h3 id="be-spatial">Spatial measurement and the policy</h3>
+<p>Files: <span class="path">services/spatial_engine.py</span>, <span class="path">services/tme_policy.py</span></p>
+
+<div class="box"><h4>Measurements — <code>spatial-v2.0</code></h4>
+<table>
+<tbody>
+<tr><td>Tissue area</td><td><code>tissue_px × mpp_x × mpp_y / 1e6</code> → mm²</td></tr>
+<tr><td>Density</td><td>count ÷ area</td></tr>
+<tr><td>Tumour:immune ratio</td><td>immune ÷ neoplastic</td></tr>
+<tr><td>Distances</td><td>SciPy <code>KDTree</code>, nearest neighbour both directions</td></tr>
+<tr><td>Statistics</td><td>mean, median, p25, p75</td></tr>
+</tbody>
+</table>
+<p>Only <b>accepted</b> cells count. If scale is untrusted, <code>measure()</code> raises — it does not return nulls.</p>
+</div>
+
+<div class="box"><h4>Policy — <code>tme-policy-v1.1</code>, checked in order</h4>
+<table>
+<thead><tr><th>#</th><th>Condition</th><th>State</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>QC failed</td><td><span class="pill a">NOT_ASSESSABLE</span></td></tr>
+<tr><td>2</td><td>Scale untrusted</td><td><span class="pill a">NOT_ASSESSABLE</span></td></tr>
+<tr><td>3</td><td>Tumour not PRESENT</td><td><span class="pill">NOT_APPLICABLE</span></td></tr>
+<tr><td>4</td><td>No spatial result</td><td><span class="pill a">INDETERMINATE</span></td></tr>
+<tr><td>5</td><td>&lt; 3 accepted neoplastic</td><td><span class="pill a">INDETERMINATE</span></td></tr>
+<tr><td>6</td><td>&lt; 3 accepted inflammatory</td><td><span class="pill a">INDETERMINATE</span></td></tr>
+<tr><td>7</td><td>No distance available</td><td><span class="pill a">INDETERMINATE</span></td></tr>
+<tr><td>8</td><td>d &lt; 20 µm</td><td><span class="pill r">HOT</span></td></tr>
+<tr><td>9</td><td>20 ≤ d ≤ 60 µm</td><td><span class="pill">EXCLUDED</span></td></tr>
+<tr><td>10</td><td>d &gt; 60 µm</td><td><span class="pill">COLD</span></td></tr>
+</tbody>
+</table>
+<p>Scores: HOT = 1 − d/20 · EXCLUDED = (60 − d)/40 · COLD = (d − 60)/60</p>
+</div>
+
+<div class="warn"><b>Say this before they ask</b>
+"The score is not a probability. It is discontinuous at the boundaries and the COLD formula is unbounded. It is a policy output for comparison only."
+</div>
+
+<h3 id="be-db">Data model</h3>
+<p><b>11 tables = 3 core + 8 additive.</b> The V2 migration preserves V1; legacy deletion is deliberately blocked until the release gates pass.</p>
+<table>
+<thead><tr><th>Group</th><th>Tables</th></tr></thead>
+<tbody>
+<tr><td>Core</td><td><code>users</code> · <code>patients</code> · <code>biopsy_sessions</code></td></tr>
+<tr><td>V2</td><td><code>model_versions</code> · <code>image_assets</code> · <code>analysis_runs</code> · <code>cell_instances</code> · <code>tumor_assessments</code> · <code>spatial_analysis_results</code> · <code>tme_assessments</code> · <code>analysis_artifacts</code></td></tr>
+</tbody>
+</table>
+<ul>
+<li><code>cell_instances</code> — composite key (run + instance) → idempotent upsert</li>
+<li><code>image_assets.sha256</code> — CHECK constraint, 64 hex characters</li>
+<li><code>one_active_tme_model</code> — partial unique index, one active model only</li>
+<li><code>can_access_analysis()</code> — SECURITY DEFINER RLS predicate following run → session → patient</li>
+</ul>
+
+<h3 id="be-sec">Security boundary</h3>
+<table>
+<thead><tr><th>Control</th><th>File</th><th>Detail</th></tr></thead>
+<tbody>
+<tr><td>Token extraction</td><td class="path">middleware/auth.py</td><td>Reads the bearer token, resolves the role</td></tr>
+<tr><td>Role check</td><td class="path">middleware/auth.py</td><td><code>require_clinician</code>, <code>require_admin</code></td></tr>
+<tr><td><b>Ownership check</b></td><td class="path">utils/access_control.py</td><td><code>verify_patient_access</code> — the real control</td></tr>
+<tr><td>File containment</td><td class="path">routers/analysis_v2.py:329</td><td>Path must resolve inside the storage root</td></tr>
+<tr><td>Rate limiting</td><td class="path">middleware/rate_limit.py</td><td>slowapi, per-IP</td></tr>
+</tbody>
+</table>
+
+<div class="say"><b>Say this — from your own thesis §4.5</b>
+"RLS protects direct user-scoped access, but my API uses the service-role client, which bypasses RLS by design. So route-level ownership checks are the actual control. I document that as a risk; the fix is propagating the user's JWT or exposing narrow database functions."
+</div>
+
+<h4>Two flaws to admit if pressed</h4>
+<ol>
+<li><b>JWT signature verification is off in this configuration.</b> No <code>SUPABASE_JWT_SECRET</code> in <code>.env</code> and <code>ENV=development</code>, so it falls back to unverified claims. Say: "Production requires the secret and the server refuses to start without it."</li>
+<li><b>Role can be read from user-editable metadata.</b> Say: "The hardening item is to trust only app_metadata — it is listed in the roadmap."</li>
+</ol>
+
+<h3 id="be-fail">Every failure and its code</h3>
+<table>
+<thead><tr><th>Failure</th><th>Code</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td>Not H&amp;E</td><td class="num">422</td><td>Nothing persisted</td></tr>
+<tr><td>Too large</td><td class="num">413</td><td>Rejected before full read</td></tr>
+<tr><td>Wrong owner</td><td class="num">403</td><td>Checked before any work</td></tr>
+<tr><td>Session already has a source</td><td class="num">409</td><td>Immutable by design</td></tr>
+<tr><td>Queue down</td><td class="num">503</td><td>Run marked failed, not stuck</td></tr>
+<tr><td>No tissue tiles</td><td>run FAILED</td><td>Reason recorded</td></tr>
+<tr><td>QC failed</td><td>COMPLETE</td><td><code>NOT_ASSESSABLE</code></td></tr>
+<tr><td>Report missing</td><td class="num">404</td><td>Never a fabricated link</td></tr>
+</tbody>
+</table>
+
+<div class="warn"><b>One real bug I reproduced</b>
+<code>main.py:104</code> registers an error handler as <code>lambda request, exc: exc</code>. Starlette expects a Response, so it raises <code>TypeError</code> and an <code>AppError</code> becomes <b>500 instead of 409/401</b>. Fix: delete that one line. If asked, say "the middleware formats errors correctly; one handler registration should be removed — a known one-line fix."</div>
+
+<h3 id="be-test">Backend tests — the real output</h3>
+<div class="ok"><b>Verified</b>
+35 passed, 3 warnings in 7.51s — <code>python -m pytest tests -q</code>
+</div>
+<p>Note: <code>pytest</code> was not installed in the venv and not listed in <code>requirements.txt</code>. It was installed to produce this result. <b>Add it to <code>requirements.txt</code></b> so the repo matches the thesis.</p>
+
+<table>
+<thead><tr><th>File</th><th>Covers</th></tr></thead>
+<tbody>
+<tr><td class="path">test_bundle_and_preprocessing.py</td><td>Checksums, manifest, normalization, scale resolution</td></tr>
+<tr><td class="path">test_postprocess_calibration_stitching.py</td><td>Watershed, descriptor, calibration, duplicate merging</td></tr>
+<tr><td class="path">test_quality_service.py</td><td>H&amp;E gate, natural photos, greyscale, bad stains</td></tr>
+<tr><td class="path">test_spatial_and_tme.py</td><td>Distances, densities, all six policy states</td></tr>
+<tr><td class="path">test_domain_contracts.py</td><td>Pydantic invariants, frozen dataclasses</td></tr>
+<tr><td class="path">test_analysis_e2e.py</td><td>End-to-end rejection before asset/run creation</td></tr>
+<tr><td class="path">test_supabase_client_isolation.py</td><td>Per-job client lifecycle</td></tr>
+<tr><td class="path">test_security.py</td><td>Role helpers on <code>AuthUser</code></td></tr>
+</tbody>
+</table>
+<p><b>Not covered:</b> HTTP routing, real tenancy, RLS SQL, concurrency, live Supabase. Every persistence path is mocked.</p>
+
+<hr>
+
+<!-- ============================================================ -->
+<h2 id="contract"><span class="n">05</span>The contract between the two halves</h2>
+<p class="lede">This is the section that answers "how do they work together?"</p>
+
+<table>
+<thead><tr><th>Concern</th><th>Agreement</th></tr></thead>
+<tbody>
+<tr><td>Transport</td><td>HTTP + JSON, except upload (multipart) and overlay/report (binary)</td></tr>
+<tr><td>Auth</td><td><code>Authorization: Bearer &lt;JWT&gt;</code> on every request</td></tr>
+<tr><td>Naming</td><td><code>snake_case</code> on the wire; models convert to camelCase in Dart</td></tr>
+<tr><td>IDs</td><td>UUIDs as strings</td></tr>
+<tr><td>Errors</td><td><code>{"detail": "..."}</code> with a real status code</td></tr>
+<tr><td>Time</td><td>ISO 8601 strings</td></tr>
+</tbody>
+</table>
+
+<div class="say"><b>Say this</b>
+"The wire format is snake_case because that is Python's convention. The Dart models convert to camelCase at the boundary, so UI code stays idiomatic. Only JSON crosses the boundary — typed objects inside each side."
+</div>
+
+<h4>The slow request, in full</h4>
+<div class="flow">
+  <span class="n2">POST image</span><span class="ar">→</span>
+  <span class="n2">202 + run ID</span><span class="ar">→</span>
+  <span class="n2">poll 2 s</span><span class="ar">→</span>
+  <span class="n2">COMPLETE</span><span class="ar">→</span>
+  <span class="n2">cells / overlay</span><span class="ar">→</span>
+  <span class="n2">context</span><span class="ar">→</span>
+  <span class="n2">PDF</span>
+</div>
+
+<div class="say"><b>The sentence that wins the architecture question</b>
+"Analysis takes minutes, so the POST returns a ticket with <code>202 Accepted</code> and the client polls that ticket. A network drop costs one poll, not the work — the job keeps running on the server."
+</div>
+
+<h3 id="endpoints">All 28 application endpoints</h3>
+<table>
+<thead><tr><th>Method</th><th>Path</th><th>Access</th></tr></thead>
+<tbody>
+<tr><td>POST</td><td><code>/auth/signup</code></td><td>public</td></tr>
+<tr><td>POST</td><td><code>/auth/login</code></td><td>public</td></tr>
+<tr><td>GET</td><td><code>/auth/me</code></td><td>authenticated</td></tr>
+<tr><td>POST</td><td><code>/auth/logout</code></td><td>authenticated</td></tr>
+<tr><td>POST</td><td><code>/auth/admin/confirm-email</code></td><td><span class="pill r">no auth (dev only)</span></td></tr>
+<tr><td>GET</td><td><code>/auth/admin/users</code></td><td><span class="pill a">admin</span></td></tr>
+<tr><td>POST</td><td><code>/patients/</code></td><td><span class="pill a">clinician</span></td></tr>
+<tr><td>GET</td><td><code>/patients/</code></td><td>row-filtered</td></tr>
+<tr><td>GET</td><td><code>/patients/{id}</code></td><td>owner or admin</td></tr>
+<tr><td>PUT</td><td><code>/patients/{id}</code></td><td>owner or admin</td></tr>
+<tr><td>GET</td><td><code>/patients/{id}/sessions</code></td><td>owner or admin</td></tr>
+<tr><td>POST</td><td><code>/sessions/</code></td><td><span class="pill a">clinician</span></td></tr>
+<tr><td>GET</td><td><code>/sessions/{id}</code></td><td>owner or admin</td></tr>
+<tr><td>GET</td><td><code>/analytics/summary</code></td><td><span class="pill a">admin</span></td></tr>
+<tr><td>POST</td><td><code>/v2/sessions/{id}/analysis</code></td><td><span class="pill a">clinician owner</span></td></tr>
+<tr><td>POST</td><td><code>/v2/analysis/{id}/retry</code></td><td><span class="pill a">clinician owner</span></td></tr>
+<tr><td>GET</td><td><code>/v2/analysis/{id}</code></td><td>authorised</td></tr>
+<tr><td>GET</td><td><code>/v2/sessions/{id}/analysis</code></td><td>authorised</td></tr>
+<tr><td>GET</td><td><code>/v2/analysis/{id}/cells</code></td><td>authorised</td></tr>
+<tr><td>GET</td><td><code>/v2/analysis/{id}/quality</code></td><td>authorised</td></tr>
+<tr><td>GET</td><td><code>/v2/analysis/{id}/tumor</code></td><td>authorised</td></tr>
+<tr><td>GET</td><td><code>/v2/analysis/{id}/spatial</code></td><td>authorised</td></tr>
+<tr><td>GET</td><td><code>/v2/analysis/{id}/artifacts</code></td><td>authorised</td></tr>
+<tr><td>GET</td><td><code>/v2/analysis/{id}/overlay</code></td><td>authorised</td></tr>
+<tr><td>POST</td><td><code>/v2/analysis/{id}/report</code></td><td><span class="pill a">clinician owner</span></td></tr>
+<tr><td>GET</td><td><code>/v2/analysis/{id}/report</code></td><td>authorised</td></tr>
+<tr><td>POST</td><td><code>/v2/analysis/{id}/tumor-context</code></td><td><span class="pill a">clinician owner</span></td></tr>
+<tr><td>POST</td><td><code>/v2/analysis/{id}/recompute-tme</code></td><td><span class="pill a">clinician owner</span></td></tr>
+</tbody>
+</table>
+<p>Plus <code>/health</code>, <code>/</code>, <code>/docs</code>, <code>/openapi.json</code>.</p>
+
+<hr>
+
+<!-- ============================================================ -->
+<h2 id="defence"><span class="n">06</span>Defence preparation</h2>
+
+<h3 id="qa">Likely questions</h3>
+
+<details><summary>Walk me through what happens when I upload an image.</summary>
+<p>Flutter creates a session, then uploads the file as multipart with the JWT attached by the Dio interceptor. FastAPI checks the token, checks this clinician owns the patient, enforces the 100 MB limit, resolves the physical scale from four trusted sources, runs the H&amp;E gate, stores the original bytes with a SHA-256, creates an analysis run, enqueues the run ID, and returns 202. The worker reloads the image, re-verifies the checksum, runs the sixteen stages, and writes progress. The app polls every two seconds until COMPLETE, then fetches the cells and overlay.</p>
+</details>
+
+<details><summary>Why not run the model inside the request?</summary>
+<p>Because it takes minutes. An HTTP request would time out, and a dropped connection would lose the work. The queue makes the job durable: the client gets a ticket and the job survives independently of the connection.</p>
+</details>
+
+<details><summary>What does the model actually output?</summary>
+<p>Seven tensors: nucleus probability, horizontal/vertical offset maps, five-class logits, contour probability, seed probability, a 32-channel feature map, and a 64-value global context vector.</p>
+</details>
+
+<details><summary>How do you turn pixels into separate nuclei?</summary>
+<p>Threshold the nucleus probability at 0.45, threshold seeds at 0.6, build a boundary map from 0.6 × horizontal/vertical gradients plus 0.4 × contour probability, then run marker-controlled watershed. Each seed floods outward until it meets a boundary.</p>
+</details>
+
+<details><summary>Why 132 numbers?</summary>
+<p>32 from inside the nucleus, 32 from a 3-pixel ring around it, 64 for the tile's global context, and 4 shape terms. The ring is what makes it contextual rather than just morphometric.</p>
+</details>
+
+<details><summary>What is calibration and why do you need it?</summary>
+<p>Raw model scores are over-confident. Temperature scaling with per-class bias makes the probabilities match observed frequency — ECE drops from 0.0364 to 0.0196. Then acceptance thresholds decide which nuclei are trustworthy enough to compute on.</p>
+</details>
+
+<details><summary>Why is the neoplastic threshold so much higher?</summary>
+<p>A false neoplastic label is the most harmful error. At 0.95 the operating point gives 0.856 precision at 0.463 recall, so only about 17% of neoplastic nuclei are auto-accepted. The rest stay uncertain for the pathologist. Precision over recall, deliberately.</p>
+</details>
+
+<details><summary>How do you stop counting the same nucleus twice?</summary>
+<p>Tiles overlap by 64 pixels, so a nucleus on a seam appears twice. I merge instances from different tiles when their mask IoU is at least 0.20, or when both touch a border and their centres are within 3 pixels. Union-find groups them and merges area-weighted.</p>
+</details>
+
+<details><summary>Why do cells have deterministic IDs?</summary>
+<p>The ID is a UUID5 derived from the sorted list of source tile instance IDs. Same input produces the same ID, so re-analysis is idempotent and the table does not accumulate duplicates.</p>
+</details>
+
+<details><summary>What happens if the MPP is missing?</summary>
+<p>Scale is marked untrusted. Analysis still runs and reports counts, but every physical distance and area is null, and the policy returns NOT_ASSESSABLE. A previous version silently assumed 0.25 µm/px, which produced confident numbers built on a guess — that was removed.</p>
+</details>
+
+<details><summary>Why six TME states rather than three?</summary>
+<p>Because "not been checked", "not possible", and "checked and inconclusive" are different facts. Collapsing them into HOT/COLD would hide whether the answer was refused or merely absent. The policy checks preconditions in a fixed order and never coerces one state into another.</p>
+</details>
+
+<details><summary>Does the drawn tumour region change the result?</summary>
+<p>It changes the recorded tumour area and its provenance, but it does not yet filter which cells are inside. So region-specific density is not claimed. <code>tumor_membership</code> exists in the schema and is not populated. That is my highest-priority near-term fix.</p>
+</details>
+
+<details><summary>How is the system secured?</summary>
+<p>The app holds only the public anon key and the user's JWT. The service-role key stays on the server. Every route checks the token, the role, and patient ownership before touching data. Overlay and report paths are checked to stay inside the storage root, which blocks path traversal.</p>
+</details>
+
+<details><summary>But doesn't Postgres RLS protect you?</summary>
+<p>RLS protects direct user-scoped queries, but my API uses the service-role client, which bypasses RLS by design. So the real control is the ownership check in code. I document that explicitly and list propagating the user's JWT as the fix.</p>
+</details>
+
+<details><summary>What are the limitations?</summary>
+<p>The polygon does not filter cells. Stitching candidate search is quadratic. There is no whole-slide reader. The model is nuclei-only — there is no breast tumour-presence gate. Physical scale is only as good as the metadata. And the spatial policy is not clinically validated.</p>
+</details>
+
+<details><summary>Is this a medical device?</summary>
+<p>No. It is research decision support. Inflammatory labels are H&amp;E-derived proxies, not confirmed immune subtypes. HOT and COLD are not validated immunophenotypes. External validation is required before any clinical claim.</p>
+</details>
+
+<h3 id="limits">Known limits — state them first</h3>
+<table>
+<thead><tr><th>Area</th><th>Limit</th><th>Your line</th></tr></thead>
+<tbody>
+<tr><td>Polygon</td><td><code>tumor_membership</code> not populated</td><td>"Area and provenance only; region density not claimed."</td></tr>
+<tr><td>Stitching</td><td>Pairwise candidate search → quadratic</td><td>"Union-find is efficient; the search is not. Spatial indexing is the fix."</td></tr>
+<tr><td>Whole slide</td><td>No OpenSlide</td><td>"TIFF parsing only; pyramidal reading is future work."</td></tr>
+<tr><td>Tumour gate</td><td>No breast model</td><td>"Human confirmation by design; a validated gate is future work."</td></tr>
+<tr><td>Auth</td><td>JWT secret not set locally</td><td>"Production requires it and refuses to start without it."</td></tr>
+<tr><td>Role source</td><td>Falls back to user metadata</td><td>"Hardening item: trust app_metadata only."</td></tr>
+<tr><td>Tests</td><td>No router/HTTP tests</td><td>"Persistence is mocked; live tenancy tests are pending."</td></tr>
+<tr><td>Upload</td><td>30 s timeout vs 100 MB</td><td>"Needs a send timeout and chunked upload."</td></tr>
+</tbody>
+</table>
+
+<h3 id="script">The 60-second answer</h3>
+<div class="box">
+<p>Flutter sends the image to FastAPI. FastAPI checks who you are and that you own the patient, checks the image is really H&amp;E, saves the original file with a fingerprint, and gives the job to a worker. The worker runs the model in stages and writes progress to the database, and the app checks that progress every two seconds.</p>
+<p>The model finds nuclei, a watershed separates them, and a 132-number description lets a classifier type them. Calibration decides which ones are trustworthy. Duplicates across tiles are merged, distances are computed in micrometres only when the scale is trusted, and a versioned policy turns that into one of six states.</p>
+<p>Then the pathologist confirms the tumour context, and the final result is recalculated from the saved cells without running the model again. The report is generated from stored facts only — no diagnosis, no treatment advice.</p>
+</div>
+
+<div class="say"><b>The last line, if you only get one</b>
+"The scientific value is in the refusals: refuse unsupported stains, refuse physical units without trusted scale, and refuse to call an uncertain nucleus certain."
+</div>
+
+<hr>
+<p style="color:var(--dim); font-size:12.5px">
+Generated from the repository at commit 24f8304. All thresholds read from bundle configuration files; all test results produced by running the suite on this machine.
+</p>
+
+</main>
+</div>
+</body>
+</html>

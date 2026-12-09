@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TME-Insight — ML Pipeline Explained</title>
+<style>
+  :root{
+    --bg:#14171C; --surface:#1A1E25; --surface2:#21262F; --border:#2B313C;
+    --text:#ECEEF2; --muted:#A0A8B7; --dim:#6B7383;
+    --violet:#7B68EE; --violet-l:#9D8FF5; --rose:#D65A8F;
+    --green:#3FB984; --amber:#E0A43A; --red:#E05D6F; --blue:#569CD6;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  .layout{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}
+
+  aside{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;
+    background:#0F1115;border-right:1px solid var(--border);padding:26px 16px 60px}
+  aside .brand{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  aside .logo{width:28px;height:28px;border-radius:8px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--violet),var(--rose))}
+  aside .brand b{font-size:14.5px;letter-spacing:-.2px}
+  aside .sub{color:var(--dim);font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin:0 0 20px 2px}
+  aside nav a{display:block;color:var(--muted);text-decoration:none;font-size:13.2px;
+    padding:5px 10px;border-radius:7px;border-left:2px solid transparent}
+  aside nav a:hover{color:var(--text);background:#171B21}
+  aside nav a.h{color:var(--text);font-weight:650;margin-top:15px;font-size:11.5px;
+    letter-spacing:.08em;text-transform:uppercase;border-left-color:var(--violet);padding-left:10px}
+  aside nav a.s{padding-left:21px;font-size:12.6px}
+  aside .foot{margin-top:24px;padding-top:14px;border-top:1px solid var(--border);
+    color:var(--dim);font-size:11.2px}
+
+  main{padding:44px 52px 120px;max-width:1040px}
+  header.hero{margin-bottom:38px;padding-bottom:26px;border-bottom:1px solid var(--border)}
+  header.hero .tag{display:inline-block;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--violet-l);border:1px solid #3A3557;background:#1E1B2E;padding:3px 9px;
+    border-radius:99px;margin-bottom:16px}
+  header.hero h1{font-size:33px;line-height:1.15;margin:0 0 10px;letter-spacing:-.9px}
+  header.hero p{color:var(--muted);margin:0;max-width:70ch}
+
+  h2{font-size:24px;letter-spacing:-.5px;margin:54px 0 6px;padding-top:16px;
+    display:flex;align-items:baseline;gap:11px}
+  h2 .n{font-size:11.5px;font-weight:700;color:var(--violet-l);background:#1E1B2E;
+    border:1px solid #3A3557;border-radius:6px;padding:2px 7px}
+  h2+.lede{color:var(--muted);margin:0 0 20px;max-width:74ch}
+  h3{font-size:17px;margin:32px 0 10px;letter-spacing:-.2px}
+  h4{font-size:14px;margin:20px 0 8px;color:var(--violet-l)}
+  p{margin:0 0 13px;max-width:78ch}
+  ul,ol{margin:0 0 15px;padding-left:22px;max-width:78ch}
+  li{margin:5px 0}
+
+  code{font-family:var(--mono);font-size:12.8px;background:#0E1015;border:1px solid #262B34;
+    border-radius:5px;padding:1.5px 5px;color:#B9C2D0;white-space:nowrap}
+  pre{background:#0E1015;border:1px solid #262B34;border-radius:10px;padding:16px 18px;
+    overflow-x:auto;margin:0 0 18px;font-size:12.8px;line-height:1.6}
+  pre code{background:none;border:0;padding:0;color:#C6CEDA;white-space:pre}
+  pre .c{color:#6B7383}
+  pre .k{color:#9D8FF5}
+  pre .s{color:#7EC699}
+  pre .n{color:#E0A43A}
+
+  table{width:100%;border-collapse:collapse;margin:0 0 20px;font-size:13.5px}
+  thead th{text-align:left;font-size:11.4px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--dim);border-bottom:1px solid var(--border);padding:8px 12px 8px 0;font-weight:600}
+  tbody td{border-bottom:1px solid #1F242C;padding:8px 12px 8px 0;vertical-align:top;color:var(--muted)}
+  tbody tr:last-child td{border-bottom:0}
+  tbody td:first-child{color:var(--text)}
+  td.num,th.num{font-family:var(--mono);font-size:12.4px;color:#C9A9E0;white-space:nowrap}
+
+  .box{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    padding:18px 20px;margin:0 0 20px}
+  .box h4{margin-top:0}
+  .say{border-left:3px solid var(--violet);background:#1B1927;border-radius:0 10px 10px 0;
+    padding:14px 18px;margin:0 0 18px;color:#D8D2F0;font-style:italic}
+  .say b{font-style:normal;color:var(--violet-l);display:block;font-size:11px;
+    letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;font-weight:700}
+  .warn{border-left:3px solid var(--amber);background:#241F14;border-radius:0 10px 10px 0;
+    padding:14px 18px;margin:0 0 18px;color:#E8D6AE}
+  .warn b{color:var(--amber);display:block;font-size:11px;letter-spacing:.1em;
+    text-transform:uppercase;margin-bottom:6px}
+  .ok{border-left:3px solid var(--green);background:#16211C;border-radius:0 10px 10px 0;
+    padding:14px 18px;margin:0 0 18px;color:#BFE6D3}
+  .ok b{color:var(--green);display:block;font-size:11px;letter-spacing:.1em;
+    text-transform:uppercase;margin-bottom:6px}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+  .card .k{font-family:var(--mono);font-size:19px;color:var(--violet-l);display:block}
+  .card .l{font-size:12px;color:var(--dim)}
+
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0 0 18px}
+  .flow .x{background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+    padding:6px 11px;font-size:12.3px;font-family:var(--mono);color:#B9C2D0}
+  .flow .ar{color:var(--violet);font-size:14px}
+
+  .step{display:grid;grid-template-columns:30px 1fr;gap:12px;margin:0 0 4px}
+  .step .i{font-family:var(--mono);font-size:11px;color:var(--violet-l);background:#1E1B2E;
+    border:1px solid #3A3557;border-radius:6px;height:23px;display:flex;align-items:center;
+    justify-content:center;margin-top:2px}
+  .step .b{padding-bottom:13px;border-bottom:1px solid #1F242C;margin-bottom:13px}
+  .step .b b{display:block;font-size:14.3px;margin-bottom:2px}
+  .step .b span{color:var(--muted);font-size:13.5px}
+
+  .v{display:inline-block;font-size:10px;font-family:var(--mono);letter-spacing:.06em;
+    color:#7EC699;border:1px solid #2C5C46;background:#16211C;border-radius:99px;
+    padding:0 6px;margin-left:6px;vertical-align:1px}
+  .pill{display:inline-block;font-size:11px;padding:1.5px 8px;border-radius:99px;
+    border:1px solid #333A46;color:var(--muted);font-family:var(--mono)}
+  .pill.a{border-color:#5C4A24;color:#E0A43A;background:#241F14}
+  .pill.r{border-color:#5C2C34;color:#E05D6F;background:#241619}
+  .pill.g{border-color:#2C5C46;color:#7EC699;background:#16211C}
+
+  details{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+    padding:0 18px;margin:0 0 10px}
+  details[open]{padding-bottom:6px}
+  summary{cursor:pointer;padding:13px 0;font-weight:600;font-size:14.3px;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"▸";color:var(--violet);margin-right:9px;display:inline-block;
+    transition:transform .15s}
+  details[open] summary::before{transform:rotate(90deg)}
+  summary:hover{color:var(--violet-l)}
+  details p:last-child{margin-bottom:12px}
+
+  svg{display:block;max-width:100%;height:auto;margin:0 0 18px}
+  .bar{display:flex;border-radius:8px;overflow:hidden;margin:0 0 10px;
+    font-size:11.5px;font-family:var(--mono);border:1px solid #262B34}
+  .bar div{padding:9px 0;text-align:center;color:#0B0D11;font-weight:700}
+  hr{border:0;border-top:1px solid var(--border);margin:42px 0}
+
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--border)}
+    aside nav{column-count:2;column-gap:12px}
+    main{padding:26px 18px 80px}
+    .grid2,.grid3{grid-template-columns:1fr}
+    header.hero h1{font-size:25px}
+  }
+  @media print{
+    aside{display:none}.layout{display:block}main{padding:0;max-width:none}
+    body{background:#fff;color:#111}.box,.card,details,pre,table,svg{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside>
+  <div class="brand"><div class="logo"></div><b>ML Pipeline</b></div>
+  <div class="sub">TME-Nuclei V2</div>
+  <nav>
+    <a class="h" href="#why">Overview</a>
+    <a href="#why">Where ML sits</a>
+    <a href="#bundle">The model bundle</a>
+    <a href="#arch">Architecture</a>
+
+    <a class="h" href="#pre">Preprocessing</a>
+    <a class="s" href="#scale">Scale resolution</a>
+    <a class="s" href="#resample">Resampling</a>
+    <a class="s" href="#norm">Normalisation</a>
+    <a class="s" href="#tissue">Tissue mask</a>
+    <a class="s" href="#tiling">Tiling</a>
+
+    <a class="h" href="#infer">Inference</a>
+    <a href="#infer">Batching &amp; outputs</a>
+
+    <a class="h" href="#post">Post-processing</a>
+    <a class="s" href="#water">Watershed</a>
+    <a class="s" href="#desc">132-D descriptor</a>
+    <a class="s" href="#fuse">Classify &amp; fuse</a>
+    <a class="s" href="#cal">Calibration</a>
+    <a class="s" href="#stitch">Stitching</a>
+
+    <a class="h" href="#geom">Geometry</a>
+    <a href="#geom">Coordinate chain</a>
+    <a href="#spatial">Spatial &amp; policy</a>
+
+    <a class="h" href="#perf">Evidence</a>
+    <a href="#perf">Model results</a>
+    <a href="#limits">Limits</a>
+    <a href="#qa">Q&amp;A</a>
+    <a href="#script">60-second answer</a>
+  </nav>
+  <div class="foot">Every number marked <span class="v">verified</span> was produced by running this code.</div>
+</aside>
+
+<main>
+
+<header class="hero">
+  <div class="tag">Machine Learning · Deep Dive</div>
+  <h1>The ML pipeline, from pixels to a clinical state</h1>
+  <p>Nine bundle files, seven output tensors, one 132-number descriptor, and a policy that refuses to guess. This document follows a single image through every transformation, with the real thresholds and the numbers I measured on this machine.</p>
+</header>
+
+<!-- ========================================================= -->
+<h2 id="why"><span class="n">01</span>Where ML sits</h2>
+<p class="lede">The model is one component in a larger pipeline. It predicts; it does not decide.</p>
+
+<div class="flow">
+  <span class="x">image + MPP</span><span class="ar">→</span>
+  <span class="x">scale</span><span class="ar">→</span>
+  <span class="x">resample</span><span class="ar">→</span>
+  <span class="x">tiles</span><span class="ar">→</span>
+  <span class="x">model</span><span class="ar">→</span>
+  <span class="x">watershed</span><span class="ar">→</span>
+  <span class="x">descriptor</span><span class="ar">→</span>
+  <span class="x">calibrate</span><span class="ar">→</span>
+  <span class="x">stitch</span><span class="ar">→</span>
+  <span class="x">policy</span>
+</div>
+
+<table>
+<thead><tr><th>Layer</th><th>File</th><th>Responsibility</th></tr></thead>
+<tbody>
+<tr><td>Bundle loading</td><td><code>app/ml/model_manager.py</code></td><td>Load, verify checksums, enforce the manifest contract</td></tr>
+<tr><td>Preprocessing</td><td><code>app/ml/preprocessing.py</code></td><td>Scale resolution, resampling, normalisation, coordinate transforms</td></tr>
+<tr><td>Tiling</td><td><code>app/ml/tiling.py</code></td><td>Overlapping 256×256 windows with edge alignment</td></tr>
+<tr><td>Inference</td><td><code>app/ml/predictor.py</code></td><td>Batched TorchScript forward pass + shape/finite validation</td></tr>
+<tr><td>Post-processing</td><td><code>app/ml/postprocessing.py</code></td><td>Watershed, 132-D descriptor, classifier fusion</td></tr>
+<tr><td>Calibration</td><td><code>app/ml/calibration.py</code></td><td>Temperature + bias, accept / uncertain</td></tr>
+<tr><td>Stitching</td><td><code>app/ml/stitching.py</code></td><td>Union-find duplicate merge, global coordinates</td></tr>
+<tr><td>Orchestration</td><td><code>app/services/analysis_service.py</code></td><td>Runs all of it, writes progress and results</td></tr>
+</tbody>
+</table>
+
+<div class="say"><b>Say this</b>
+"The model predicts nuclei. It does not decide the clinical state. Everything above the model — scale trust, acceptance thresholds, the TME policy — is explicit code I can explain line by line."
+</div>
+
+<!-- ========================================================= -->
+<h2 id="bundle"><span class="n">02</span>The model bundle</h2>
+<p class="lede">A closed inventory of nine files. The manager refuses to start if anything is missing, unexpected, or hash-mismatched.</p>
+
+<table>
+<thead><tr><th>File</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>model.pt</code></td><td>Dense seven-head TorchScript graph (116 MB)</td></tr>
+<tr><td><code>instance_classifier.pt</code></td><td>132-D → 5-class classifier (93 KB)</td></tr>
+<tr><td><code>model_manifest.json</code></td><td>Architecture, class order, patch size, normalisation, I/O contract</td></tr>
+<tr><td><code>postprocess.json</code></td><td>Watershed thresholds, descriptor layout, fusion blend</td></tr>
+<tr><td><code>calibration.json</code></td><td>Temperature, class bias, acceptance policy</td></tr>
+<tr><td><code>class_map.json</code></td><td>Fixed five-class order and IDs</td></tr>
+<tr><td><code>model_release_report.json</code></td><td>Machine-readable held-out evaluation</td></tr>
+<tr><td><code>model_release_report.md</code></td><td>Human-readable release summary</td></tr>
+<tr><td><code>CHECKSUMS.sha256</code></td><td>SHA-256 for every file above</td></tr>
+</tbody>
+</table>
+
+<div class="ok"><b>Verified on this machine</b>
+Bundle load + checksum verification: <b>0.61 s</b> · device <code>cpu</code> · patch <code>(256, 256)</code> · expected MPP <code>0.25</code>
+</div>
+
+<h4>What the manager enforces before serving anything</h4>
+<ul>
+<li>Every required file present — no extras, no omissions</li>
+<li>SHA-256 of each file matches <code>CHECKSUMS.sha256</code></li>
+<li><code>input_patch_size</code> is exactly <code>[256, 256]</code></li>
+<li>Exactly five biological classes, in the canonical order</li>
+<li>Framework is <code>PyTorch/TorchScript</code></li>
+<li><code>checkpoint_file</code> is <code>model.pt</code></li>
+<li>A dry-run forward pass produces finite values of the right shape</li>
+</ul>
+
+<div class="say"><b>Say this</b>
+"The bundle is closed and checksum-verified at startup. If someone swapped the weights, the server would refuse to boot. That is an integrity check, not a signature — it proves the file matches a trusted digest, not who made it."
+</div>
+
+<div class="warn"><b>Precision matters here</b>
+A SHA-256 digest proves <b>content integrity</b>. It is not a digital signature and does not prove authenticity. Your thesis says exactly this in §4.5 — keep the distinction.</div>
+
+<!-- ========================================================= -->
+<h2 id="arch"><span class="n">03</span>Architecture</h2>
+<p class="lede">A ResNet-34 encoder with a two-layer transformer bottleneck, high-resolution fusion, and seven simultaneous outputs.</p>
+
+<pre><code>Input  256 × 256 × 3   (ImageNet-normalised)
+   │
+   ▼
+ResNet-34 encoder  ──► multi-scale features
+   │
+   ▼
+2-layer transformer bottleneck  ──► long-range context
+   │
+   ▼
+High-resolution feature fusion
+   │
+   ├──► NP       (B, 2, 256, 256)   nucleus vs background
+   ├──► HV       (B, 2, 256, 256)   horizontal / vertical offset to centre
+   ├──► NT       (B, 5, 256, 256)   per-pixel cell type
+   ├──► CONTOUR  (B, 1, 256, 256)   boundary evidence
+   ├──► SEED     (B, 1, 256, 256)   nucleus-centre evidence
+   ├──► FEATURES (B, 32, 256, 256)  embedding feature map
+   └──► CONTEXT  (B, 64)            global patch context</code></pre>
+
+<div class="ok"><b>Verified output shapes</b> for a batch of 2 on CPU
+<code>np_logits (2,2,256,256)</code> · <code>hv_map (2,2,256,256)</code> · <code>nt_logits (2,5,256,256)</code> · <code>contour (2,1,256,256)</code> · <code>seed (2,1,256,256)</code> · <code>feature_map (2,32,256,256)</code> · <code>global_context (2,64)</code>
+</div>
+
+<h4>Why five heads plus two extras</h4>
+<p>NP locates nuclei, HV points to each centre, SEED marks centres, CONTOUR marks boundaries, NT types pixels. FEATURES and CONTEXT are not predictions — they are <b>embeddings</b> used later to build the 132-number descriptor.</p>
+
+<div class="box"><h4>The manifest is explicit about what the model does not do</h4>
+<p>From <code>model_manifest.json</code>:</p>
+<ul>
+<li><code>"tumor_presence_gate": {"included": false}</code> — PanNuke nucleus labels cannot supervise breast tumour presence</li>
+<li><code>"tme_response_prediction_included": false</code> — no treatment-response prediction</li>
+<li><code>"external_multiscale_branch_enabled": false</code> — context is within-patch only</li>
+</ul>
+<p>That is a model card written honestly. Quote it.</p>
+</div>
+
+<!-- ========================================================= -->
+<h2 id="pre"><span class="n">04</span>Preprocessing</h2>
+<p class="lede">Four steps before the model sees anything. Each one can refuse.</p>
+
+<h3 id="scale">4.1 — Scale resolution</h3>
+<p>File: <code>app/ml/preprocessing.py:66-123</code>. Priority order, first valid wins.</p>
+
+<table>
+<thead><tr><th>#</th><th>Source</th><th>Trusted</th><th>Verified result</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>openslide.mpp-x</code></td><td><span class="pill g">yes</span></td><td><code>mpp=0.5 → WSI_METADATA</code></td></tr>
+<tr><td>2</td><td><code>tiff.mpp-x</code></td><td><span class="pill g">yes</span></td><td><code>mpp=0.25 → TIFF_METADATA</code></td></tr>
+<tr><td>3</td><td>Clinician typed MPP</td><td><span class="pill g">yes</span></td><td><code>mpp=0.4 → USER_PROVIDED</code></td></tr>
+<tr><td>4</td><td>Magnification × policy</td><td><span class="pill g">yes</span></td><td>unreachable in the app path — no policy configured</td></tr>
+<tr><td>5</td><td>Nothing usable</td><td><span class="pill r">no</span></td><td><code>mpp=None → UNKNOWN</code></td></tr>
+</tbody>
+</table>
+
+<p>Every candidate must be <b>finite and strictly positive</b>. If only X is supplied, X is reused for Y. There is no default and no fallback to 0.25.</p>
+
+<div class="say"><b>Say this — the strongest preprocessing answer</b>
+"There are four trusted sources, tried in order. If none is valid, the scale is marked untrusted and every physical measurement becomes null. An earlier version silently assumed 0.25 µm per pixel, which produced confident numbers built on a guess. I removed that."
+</div>
+
+<h3 id="resample">4.2 — Resampling to the model's scale</h3>
+<p>File: <code>preprocessing.py:126-145</code>. The model expects <b>0.25 µm/px</b>.</p>
+
+<pre><code>scale_x = source_mpp_x / 0.25
+width   = round(image_width * scale_x)
+interp  = INTER_LINEAR if scale_x &gt; 1 else INTER_AREA</code></pre>
+
+<div class="warn"><b>The counter-intuitive part</b>
+<code>scale_x = 0.5 / 0.25 = 2.0</code> means the image gets <b>bigger</b>, not smaller. One source pixel covers 0.5 µm, so it becomes two model pixels of 0.25 µm each. A larger number means more pixels, not fewer. Get this backwards in the viva and it sounds like you do not know your own pipeline.</div>
+
+<table>
+<thead><tr><th>Source MPP</th><th class="num">scale_x</th><th>2048 × 2048 becomes</th><th>Interpolation</th></tr></thead>
+<tbody>
+<tr><td>0.5 µm/px</td><td class="num">2.00</td><td>4096 × 4096 <span class="v">verified</span></td><td><code>INTER_LINEAR</code> (enlarging)</td></tr>
+<tr><td>0.25 µm/px</td><td class="num">1.00</td><td>2048 × 2048 <span class="v">verified</span></td><td>unchanged</td></tr>
+<tr><td>0.1 µm/px</td><td class="num">0.40</td><td>819 × 819 <span class="v">verified</span></td><td><code>INTER_AREA</code> (shrinking)</td></tr>
+</tbody>
+</table>
+
+<p>A <code>SourceTransform</code> records <code>scale_x</code>, <code>scale_y</code> and the source MPP, so every coordinate can be mapped back exactly:</p>
+<pre><code>resampled → source    x / scale_x
+source → physical     x * source_mpp_x        <span class="c"># only when trusted</span></code></pre>
+
+<h3 id="norm">4.3 — Normalisation</h3>
+<p>ImageNet mean and standard deviation, read <b>from the manifest</b>, not hard-coded:</p>
+<pre><code>mean = [0.485, 0.456, 0.406]
+std  = [0.229, 0.224, 0.225]
+x = (pixel / 255 - mean) / std          <span class="c"># then HWC → CHW</span></code></pre>
+<p>The code refuses a batch that is not <code>H×W×3</code>, and converts to a contiguous <code>float32</code> tensor. Reading from the manifest means a future model with different normalisation cannot silently reuse the wrong constants.</p>
+
+<h3 id="tissue">4.4 — Tissue mask</h3>
+<p>File: <code>app/services/quality_service.py</code>. Tissue = colourful <b>or</b> darker than the slide background, followed by a morphological close.</p>
+<pre><code>tissue = (saturation &gt; 18) | (gray &lt; 225)
+tissue = morphological_close(tissue, 5 × 5)</code></pre>
+<p>Purpose: skip empty glass. Blank regions waste compute and encourage the model to hallucinate nuclei on nothing.</p>
+
+<h3 id="tiling">4.5 — Tiling</h3>
+<p>File: <code>app/ml/tiling.py</code>. The model only accepts 256×256, so a field is cut into overlapping windows.</p>
+
+<pre><code>tile    = 256
+overlap = 64
+stride  = 256 - 64 = 192
+
+origins = range(0, length - 256 + 1, 192)
+if origins[-1] != length - 256:   <span class="c"># snap the last tile to the edge</span>
+    origins.append(length - 256)</code></pre>
+
+<svg viewBox="0 0 360 128" role="img" aria-label="Two overlapping tiles showing the 64 pixel overlap">
+  <rect x="10" y="14" width="140" height="96" fill="#242030" stroke="#7B68EE" stroke-width="1.5" rx="4"/>
+  <rect x="115" y="14" width="140" height="96" fill="#241C24" stroke="#D65A8F" stroke-width="1.5" rx="4"/>
+  <rect x="115" y="14" width="35" height="96" fill="#7B68EE" opacity="0.22"/>
+  <text x="80" y="128" fill="#A0A8B7" font-size="10" font-family="monospace">tile A</text>
+  <text x="185" y="128" fill="#A0A8B7" font-size="10" font-family="monospace">tile B</text>
+  <text x="262" y="30" fill="#9D8FF5" font-size="10" font-family="monospace">stride 192</text>
+  <text x="119" y="70" fill="#D65A8F" font-size="9" font-family="monospace">64</text>
+  <line x1="10" y1="8" x2="150" y2="8" stroke="#7B68EE" stroke-width="1"/>
+  <line x1="115" y1="2" x2="255" y2="2" stroke="#D65A8F" stroke-width="1"/>
+</svg>
+
+<div class="ok"><b>Verified tile counts</b> (tile 256, overlap 64)
+1024² → <b>25</b> tiles (5 per side) · 2048² → <b>121</b> tiles (11 per side) · 4096² → <b>441</b> tiles (21 per side)
+</div>
+
+<div class="warn"><b>If asked about the old "16 tiles" figure</b>
+The original thesis reported 16 tiles for a 1024² image. With the current tiler the same field produces 25 before tissue skipping. Your §6.6 already flags the historical number as requiring verification — say that, and quote 25.</div>
+
+<h4>Three details that show care</h4>
+<ol>
+<li><b>Edge snapping.</b> If the stride does not land exactly on the edge, the final tile is moved back. No strip is ever missed.</li>
+<li><b>White padding.</b> A short edge tile is padded to 256×256 with white, but <code>valid_width</code> and <code>valid_height</code> record the real extent. Padding is then excluded from the foreground mask — otherwise the model would find "nuclei" in white space.</li>
+<li><b>Tissue skipping.</b> Tiles below 5% tissue are dropped before inference.</li>
+</ol>
+
+<div class="ok"><b>Verified tissue skipping</b>
+A 2048² field with tissue occupying only the central 25% produced <b>36 of 121</b> tiles kept; every kept tile had <code>tissue_fraction ≥ 0.05</code>.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="infer"><span class="n">05</span>Inference</h2>
+<p class="lede">Batched, no gradients, validated on arrival.</p>
+
+<p>File: <code>app/ml/predictor.py</code></p>
+<ul>
+<li>Batch size default <b>4</b> (<code>TME_V2_BATCH_SIZE</code>)</li>
+<li><code>torch.inference_mode()</code> — no autograd, lower memory</li>
+<li>Input must be <code>[B, 3, 256, 256]</code> and finite — checked before the forward pass</li>
+<li>Output must be seven tensors with exact shapes — checked after</li>
+<li>All outputs must be finite — NaN or Inf raises <code>BundleValidationError</code></li>
+<li>Timing and peak VRAM captured per batch</li>
+</ul>
+
+<div class="ok"><b>Verified timing on this CPU</b>
+Batch of 2 tiles: <b>376 ms</b> total (≈188 ms per tile). A 121-tile field is therefore roughly 20–25 s of pure inference before post-processing.
+</div>
+
+<div class="say"><b>Say this</b>
+"Every tensor is shape-checked and finite-checked at the boundary. If the model produced a NaN, the analysis fails loudly rather than writing corrupt cells into the database."
+</div>
+
+<!-- ========================================================= -->
+<h2 id="post"><span class="n">06</span>Post-processing</h2>
+<p class="lede">From dense probability maps to separate, typed nuclei.</p>
+
+<h3 id="water">6.1 — Watershed</h3>
+<p>File: <code>postprocessing.py:154-216</code>. Six steps, all from <code>postprocess.json</code>.</p>
+
+<div class="step"><div class="i">1</div><div class="b"><b>Foreground</b><span><code>np_probability ≥ 0.45</code></span></div></div>
+<div class="step"><div class="i">2</div><div class="b"><b>Clean up</b><span>Optional morphological open, then remove objects smaller than <code>10 px</code></span></div></div>
+<div class="step"><div class="i">3</div><div class="b"><b>Seeds</b><span><code>seed_probability ≥ 0.60</code>, then remove markers smaller than <code>4 px</code></span></div></div>
+<div class="step"><div class="i">4</div><div class="b"><b>Marker fallback</b><span>If a foreground blob has no seed at all, plant one at its highest seed-probability pixel</span></div></div>
+<div class="step"><div class="i">5</div><div class="b"><b>Boundary energy</b><span><code>0.6 × max(|∂HV/∂x|, |∂HV/∂y|) + 0.4 × contour_probability</code></span></div></div>
+<div class="step"><div class="i">6</div><div class="b"><b>Watershed</b><span>Flood from each marker, constrained to the foreground mask; drop sub-10-px results; relabel sequentially</span></div></div>
+
+<div class="box"><h4>Why watershed, in one sentence</h4>
+<p>Two touching nuclei look like a single blob. The seeds say "there are two centres here". Watershed floods outward from each seed and the two floods meet at the boundary — so you get two objects instead of one merged blob.</p>
+</div>
+
+<div class="say"><b>Say this</b>
+"Seeds are the starting points; the boundary map is the wall. Watershed grows each nucleus from its seed until it meets a wall. The 0.6 and 0.4 weights let the learned HV gradients dominate while contour evidence corrects them."
+</div>
+
+<div class="warn"><b>Be precise about the fallback</b>
+The marker fallback is deliberately <b>conservative</b>: exactly one marker per unsupported blob, never several. Saying "it invents seeds everywhere" would be wrong and would undermine the precision argument.</div>
+
+<h3 id="desc">6.2 — The 132-D descriptor</h3>
+<p>File: <code>postprocessing.py:218-255</code></p>
+
+<div class="bar">
+  <div style="width:24.2%;background:#7B68EE">32 interior</div>
+  <div style="width:24.2%;background:#D65A8F">32 ring</div>
+  <div style="width:48.5%;background:#569CD6">64 global</div>
+  <div style="width:3.1%;background:#E0A43A"></div>
+</div>
+
+<table>
+<thead><tr><th>Part</th><th class="num">Size</th><th>How it is built</th></tr></thead>
+<tbody>
+<tr><td>Interior</td><td class="num">32</td><td>Mean of the feature map over the nucleus mask</td></tr>
+<tr><td>Ring</td><td class="num">32</td><td>Mean over a 3-px dilation minus the mask — the <b>surroundings</b></td></tr>
+<tr><td>Global</td><td class="num">64</td><td>The patch's global context vector</td></tr>
+<tr><td>Shape</td><td class="num">4</td><td>Normalised area, bbox height, bbox width, box occupancy</td></tr>
+<tr><td><b>Total</b></td><td class="num">132</td><td>Must equal the manifest value or the code raises</td></tr>
+</tbody>
+</table>
+
+<div class="ok"><b>Verified</b>
+On a 30×40 synthetic nucleus the descriptor returned <code>shape (132,)</code>, <code>float32</code>, all finite, with shape features <code>[0.0183, 0.1172, 0.1562, 1.0]</code>.
+</div>
+
+<div class="say"><b>Say this</b>
+"32 numbers from inside the nucleus, 32 from a three-pixel ring around it, 64 for the tile context, and 4 shape terms. The ring is what makes it contextual rather than purely morphometric — the classifier sees the nucleus and its neighbourhood."
+</div>
+
+<h3 id="fuse">6.3 — Two classifiers, one decision</h3>
+<pre><code>object  = softmax(classifier(descriptor))              <span class="c"># 132 → 5</span>
+pixel   = mean(softmax(nt_logits)[:, mask], axis=1)   <span class="c"># per-pixel → 5</span>
+
+fused   = 0.7 * object + 0.3 * pixel</code></pre>
+<p>Both paths are validated: the classifier must return <code>[N, 5]</code> and finite values, and the pixel vector is renormalised after averaging.</p>
+
+<div class="say"><b>Say this</b>
+"The object classifier gives the strongest signal, but it works on a summary. Pixel evidence comes from every pixel of the mask. Fusing at 0.7 / 0.3 lets the object view lead while pixel evidence corrects it."
+</div>
+
+<h3 id="cal">6.4 — Calibration and acceptance</h3>
+<p>File: <code>app/ml/calibration.py</code>. Method: <code>temperature_plus_class_bias</code>.</p>
+
+<pre><code>logits = (log(p) + class_bias) / temperature
+calibrated = softmax(logits)
+
+temperature = 0.9471
+class_bias  = [0.857, 0.043, 0.141, -1.278, 0.237]</code></pre>
+
+<p>Acceptance needs <b>all three</b> conditions:</p>
+<table>
+<thead><tr><th>Condition</th><th class="num">Threshold</th></tr></thead>
+<tbody>
+<tr><td>Confidence — Neoplastic</td><td class="num">≥ 0.95</td></tr>
+<tr><td>Confidence — other four</td><td class="num">≥ 0.55</td></tr>
+<tr><td>Normalised entropy</td><td class="num">≤ 0.85</td></tr>
+<tr><td>Top-1 minus Top-2 margin</td><td class="num">≥ 0.05</td></tr>
+</tbody>
+</table>
+
+<div class="ok"><b>Verified worked example — this table is gold for the viva</b>
+<table style="margin:8px 0 0">
+<thead><tr><th>Input (fused probabilities)</th><th>Calibrated</th><th>Class</th><th class="num">Confidence</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr><td>[0.90, 0.03, 0.02, 0.01, 0.04]</td><td>—</td><td>NEOPLASTIC</td><td class="num">0.961</td><td><span class="pill g">ACCEPTED</span></td></tr>
+<tr><td>[0.70, 0.10, 0.08, 0.04, 0.08]</td><td>—</td><td>NEOPLASTIC</td><td class="num">0.862</td><td><span class="pill a">UNCERTAIN</span></td></tr>
+<tr><td>[0.02, 0.93, 0.02, 0.01, 0.02]</td><td>—</td><td>INFLAMMATORY</td><td class="num">0.923</td><td><span class="pill g">ACCEPTED</span></td></tr>
+<tr><td>[0.25, 0.25, 0.20, 0.15, 0.15]</td><td>—</td><td>NEOPLASTIC</td><td class="num">0.463</td><td><span class="pill a">UNCERTAIN</span></td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="box"><h4>Read row 2 and row 3 together — that is the whole policy in one comparison</h4>
+<p>An inflammatory cell at <b>0.923</b> is accepted. A neoplastic cell at <b>0.862</b> is <b>not</b> — because the neoplastic bar is 0.95. The same confidence means different things depending on the class, precisely because a false neoplastic label is the worst error.</p>
+</div>
+
+<div class="say"><b>Say this</b>
+"Calibration fixed the over-confidence — ECE fell from 0.0364 to 0.0196. Then I set a much stricter bar for neoplastic: 0.95 against 0.55. At that operating point precision is 0.856 and recall 0.463, so about 17% of neoplastic nuclei are auto-accepted and the rest stay uncertain for the pathologist. Precision over recall, deliberately."
+</div>
+
+<h3 id="stitch">6.5 — Stitching</h3>
+<p>File: <code>app/ml/stitching.py</code>. Because tiles overlap by 64 px, a nucleus on a seam is predicted twice.</p>
+
+<p>Two instances are duplicates only if they come from <b>different tiles</b>, their boxes intersect, and either:</p>
+<ul>
+<li>mask <b>IoU ≥ 0.20</b>, or</li>
+<li>both <b>touch a tile border</b> and their global centroids are <b>≤ 3 px</b> apart</li>
+</ul>
+
+<pre><code>groups = DisjointSet(n)
+for each pair (i, j):
+    if duplicates(i, j): groups.union(i, j)</code></pre>
+
+<p>Merging is area-weighted:</p>
+<table>
+<thead><tr><th>Quantity</th><th>Merge rule</th></tr></thead>
+<tbody>
+<tr><td>Centroid</td><td>Weighted mean by <code>area_px</code></td></tr>
+<tr><td>Probabilities</td><td>Weighted mean, renormalised</td></tr>
+<tr><td>Class / acceptance</td><td>Re-assessed from the merged vector</td></tr>
+<tr><td>Bounding box</td><td>Union of all boxes</td></tr>
+<tr><td>Area</td><td>Union of pixels ÷ (scale_x · scale_y)</td></tr>
+<tr><td><b>Cell ID</b></td><td><code>uuid5</code> of the sorted source instance IDs</td></tr>
+</tbody>
+</table>
+
+<div class="ok"><b>Verified behaviour</b>
+<table style="margin:8px 0 0">
+<thead><tr><th>Case</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Two tiles, same nucleus, both touching borders</td><td><b>1</b> cell <span class="pill g">merged</span> — source tiles <code>tile-0-0</code>, <code>tile-0-192</code></td></tr>
+<tr><td>Two tiles, nuclei 200 px apart globally</td><td><b>2</b> cells <span class="pill g">correctly separate</span></td></tr>
+<tr><td>Two nuclei in the same tile</td><td><b>2</b> cells <span class="pill g">never merged</span></td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="say"><b>Say this</b>
+"The ID is derived from the source instances, so re-analysing the same image produces identical cell IDs. That makes persistence idempotent rather than duplicating rows."
+</div>
+
+<div class="warn"><b>The limit — say it before they find it</b>
+"Union-find is efficient, but finding candidate pairs is a nested loop, so the search is quadratic in the number of local objects. With tens of thousands of instances it becomes the bottleneck. Spatial indexing or a centroid KD-tree is the fix; I list it as a known scaling limit."</div>
+
+<!-- ========================================================= -->
+<h2 id="geom"><span class="n">07</span>Geometry and interpretation</h2>
+
+<h3>The coordinate chain</h3>
+<p>Every coordinate passes through four spaces. Getting this wrong is the classic source of nonsense measurements.</p>
+
+<div class="flow">
+  <span class="x">source px</span><span class="ar">→</span>
+  <span class="x">× scale</span><span class="ar">→</span>
+  <span class="x">resampled px</span><span class="ar">→</span>
+  <span class="x">+ tile origin</span><span class="ar">→</span>
+  <span class="x">global px</span><span class="ar">→</span>
+  <span class="x">÷ scale</span><span class="ar">→</span>
+  <span class="x">source px</span><span class="ar">→</span>
+  <span class="x">× MPP</span><span class="ar">→</span>
+  <span class="x">µm</span>
+</div>
+
+<div class="say"><b>Say this — it is the strongest conceptual point you have</b>
+"A coordinate can be valid in pixels while a distance in micrometres is not. Track every transformation, and only convert to physical units at the very end, and only if the scale is trusted."
+</div>
+
+<h3 id="spatial">Spatial measurement and the policy</h3>
+<p>Files: <code>app/services/spatial_engine.py</code>, <code>app/services/tme_policy.py</code></p>
+
+<div class="box"><h4>Measured (only accepted cells)</h4>
+<table>
+<tbody>
+<tr><td>Tissue area</td><td><code>tissue_px × mpp_x × mpp_y / 10⁶</code> mm²</td></tr>
+<tr><td>Densities</td><td>count ÷ area, per mm²</td></tr>
+<tr><td>Ratio</td><td>immune ÷ neoplastic</td></tr>
+<tr><td>Nearest neighbour</td><td>SciPy <code>KDTree</code>, both directions</td></tr>
+<tr><td>Statistics</td><td>mean, median, p25, p75</td></tr>
+</tbody>
+</table>
+<p><code>measure()</code> raises <code>PHYSICAL_SCALE_UNKNOWN</code> rather than returning nulls.</p>
+</div>
+
+<div class="box"><h4>Decided — <code>tme-policy-v1.1</code>, checked in order</h4>
+<table>
+<tbody>
+<tr><td>QC failed</td><td><span class="pill a">NOT_ASSESSABLE</span></td></tr>
+<tr><td>Scale untrusted</td><td><span class="pill a">NOT_ASSESSABLE</span></td></tr>
+<tr><td>Tumour not PRESENT</td><td><span class="pill">NOT_APPLICABLE</span></td></tr>
+<tr><td>No spatial result / &lt; 3 neoplastic / &lt; 3 immune / no distance</td><td><span class="pill a">INDETERMINATE</span></td></tr>
+<tr><td>d &lt; 20 µm</td><td><span class="pill r">HOT</span></td></tr>
+<tr><td>20 ≤ d ≤ 60 µm</td><td><span class="pill">EXCLUDED</span></td></tr>
+<tr><td>d &gt; 60 µm</td><td><span class="pill">COLD</span></td></tr>
+</tbody>
+</table>
+<p>Scores: HOT = 1 − d/20 · EXCLUDED = (60 − d)/40 · COLD = (d − 60)/60</p>
+</div>
+
+<div class="warn"><b>Say this before they ask</b>
+"The score is not a probability. It is discontinuous at both boundaries and the COLD expression is unbounded. It is a policy output for comparison only — not risk, not prognosis."</div>
+
+<!-- ========================================================= -->
+<h2 id="perf"><span class="n">08</span>The evidence</h2>
+<p class="lede">Held-out PanNuke Fold 3, 2,722 patches, from the release report.</p>
+
+<div class="grid3">
+  <div class="card"><span class="k">0.6503</span><span class="l">bPQ</span></div>
+  <div class="card"><span class="k">0.5027</span><span class="l">mPQ</span></div>
+  <div class="card"><span class="k">0.7906</span><span class="l">Detection F1</span></div>
+  <div class="card"><span class="k">0.8351</span><span class="l">Dice</span></div>
+  <div class="card"><span class="k">0.6952</span><span class="l">AJI+</span></div>
+  <div class="card"><span class="k">0.0196</span><span class="l">ECE after calibration</span></div>
+</div>
+
+<table>
+<thead><tr><th>Class</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">PQ</th></tr></thead>
+<tbody>
+<tr><td>Neoplastic</td><td class="num">0.7149</td><td class="num">0.7232</td><td class="num">0.7190</td><td class="num">0.6000</td></tr>
+<tr><td>Inflammatory</td><td class="num">0.6923</td><td class="num">0.6732</td><td class="num">0.6826</td><td class="num">0.5724</td></tr>
+<tr><td>Connective</td><td class="num">0.6216</td><td class="num">0.5549</td><td class="num">0.5864</td><td class="num">0.4712</td></tr>
+<tr><td>Dead</td><td class="num">0.4136</td><td class="num">0.3169</td><td class="num">0.3589</td><td class="num">0.2658</td></tr>
+<tr><td>Epithelial</td><td class="num">0.7245</td><td class="num">0.7599</td><td class="num">0.7418</td><td class="num">0.6042</td></tr>
+</tbody>
+</table>
+
+<table>
+<thead><tr><th>Calibration</th><th class="num">Value</th></tr></thead>
+<tbody>
+<tr><td>ECE before</td><td class="num">0.0364</td></tr>
+<tr><td>ECE after</td><td class="num">0.0196</td></tr>
+<tr><td>Temperature</td><td class="num">0.9471</td></tr>
+<tr><td>Held-out matched ECE</td><td class="num">0.0121</td></tr>
+<tr><td>Held-out acceptance coverage</td><td class="num">0.7171</td></tr>
+<tr><td>Accuracy among accepted</td><td class="num">0.9043</td></tr>
+</tbody>
+</table>
+
+<div class="say"><b>Say this</b>
+"The weakest class is Dead at F1 0.359 — PanNuke has few and ambiguous dead nuclei. I report it rather than hiding it, because a clinical reader needs to know which class is least reliable."
+</div>
+
+<h3 id="limits">Limits — state them first</h3>
+<table>
+<thead><tr><th>Limit</th><th>Consequence</th></tr></thead>
+<tbody>
+<tr><td>Nuclei-only model, no tumour gate</td><td>Human confirmation is mandatory, by design</td></tr>
+<tr><td>Stitching search is quadratic</td><td>Large fields become slow</td></tr>
+<tr><td>No whole-slide reader</td><td>Rectangular images only; no pyramidal levels</td></tr>
+<tr><td><code>tumor_membership</code> unpopulated</td><td>No intratumoral / peritumoral density</td></tr>
+<tr><td>Internal calibration validation only</td><td>No external cohort yet</td></tr>
+<tr><td>Dead class weakest</td><td>Interpret Dead counts cautiously</td></tr>
+</tbody>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="qa"><span class="n">09</span>Q&amp;A</h2>
+
+<details><summary>What exactly does the model output?</summary>
+<p>Seven tensors at 256×256: nucleus probability (2 channels), HV offset map (2), five-class logits (5), contour (1), seed (1), a 32-channel feature map, and a 64-value global context vector.</p>
+</details>
+
+<details><summary>Why 256×256 patches?</summary>
+<p>That is the bundle's training contract, declared in the manifest. The server refuses any other size, so the tiler must produce exactly that.</p>
+</details>
+
+<details><summary>Why is the descriptor 132 numbers?</summary>
+<p>32 interior + 32 surrounding ring + 64 global context + 4 shape terms. It must equal the manifest value or the code raises.</p>
+</details>
+
+<details><summary>How do you separate two touching nuclei?</summary>
+<p>Marker-controlled watershed. Seeds come from the seed head at 0.6, the boundary comes from 0.6 × HV gradient plus 0.4 × contour, and each seed floods outward only inside the foreground mask.</p>
+</details>
+
+<details><summary>Why not just threshold the nucleus channel?</summary>
+<p>Thresholding merges adjacent nuclei into one blob. Without seeds you cannot tell two touching cells from one large cell.</p>
+</details>
+
+<details><summary>What is calibration, in one sentence?</summary>
+<p>It adjusts the model's confidence so that a stated 0.9 matches reality about nine times in ten — ECE drops from 0.0364 to 0.0196.</p>
+</details>
+
+<details><summary>Why is the neoplastic threshold 0.95?</summary>
+<p>A false neoplastic label is the most damaging error. At 0.95 the operating point gives precision 0.856 and recall 0.463, so only about 17% of neoplastic nuclei are auto-accepted. The rest stay uncertain for human review.</p>
+</details>
+
+<details><summary>Same confidence — one accepted, one not. Explain.</summary>
+<p>A 0.923 inflammatory prediction passes the 0.55 bar; a 0.862 neoplastic prediction fails the 0.95 bar. The thresholds are per class because the costs are not equal.</p>
+</details>
+
+<details><summary>What happens if MPP is missing?</summary>
+<p>Scale is untrusted. Analysis still runs and counts cells, but no distance or area is computed, spatial analysis is skipped, and the policy returns NOT_ASSESSABLE.</p>
+</details>
+
+<details><summary>What if the image is too small?</summary>
+<p>Under 64 px it fails QC. Between 64 and 256 px it is padded to one tile, with padding excluded from the foreground.</p>
+</details>
+
+<details><summary>What if there is no tissue?</summary>
+<p>No tiles are produced and the run fails with NO_TISSUE_TILES — rather than returning an empty success that looks like "no nuclei found".</p>
+</details>
+
+<details><summary>How do you know the model did not produce nonsense?</summary>
+<p>Every output tensor is checked for the exact expected shape and for finite values. A NaN or wrong shape raises and fails the run.</p>
+</details>
+
+<details><summary>What is the runtime?</summary>
+<p>Model load and checksum verification takes 0.61 s. Inference measured 376 ms for two 256² tiles on CPU, so roughly 188 ms per tile. A 121-tile field is about 20–25 s of inference before post-processing.</p>
+</details>
+
+<details><summary>Why does the COLD score grow without limit?</summary>
+<p>It is (d − 60)/60, so it is not bounded above. That is a real flaw in the score design, which is exactly why it must not be presented as a probability. I say this explicitly in the limitations.</p>
+</details>
+
+<!-- ========================================================= -->
+<h2 id="script"><span class="n">10</span>The 60-second ML answer</h2>
+<div class="box">
+<p>The model only accepts 256×256 tiles at 0.25 µm per pixel, so the first job is preprocessing. I resolve the physical scale from four trusted sources and mark it untrusted if none is valid. Then I rescale the image to the model's resolution, keeping a transform so every coordinate can be mapped back.</p>
+<p>I mask the tissue, cut overlapping tiles with a 64-pixel overlap and drop empty glass. The model returns seven tensors — nucleus probability, offsets, per-pixel class, contour, seed, features and context.</p>
+<p>A marker-controlled watershed turns those maps into separate nuclei. Each nucleus becomes 132 numbers — inside, surroundings, tile context and shape — and two classifiers fuse at 0.7 to 0.3. Temperature calibration then decides accept or uncertain, with a much stricter threshold for neoplastic cells.</p>
+<p>Overlapping detections are merged with union-find, and cell IDs are derived from their source so re-analysis is idempotent. Finally distances are computed in micrometres with a KD-tree — only when the scale is trusted — and a versioned policy produces one of six states.</p>
+</div>
+
+<div class="say"><b>If you get only one sentence</b>
+"Every step is deterministic and every refusal is explicit: no supplied stain, no trusted scale, no accepted cell — each one produces a named state instead of a guess."
+</div>
+
+<hr>
+<p style="color:var(--dim);font-size:12.5px">
+Numbers marked <span class="v">verified</span> were produced by executing <code>app/ml/*</code> on this machine: bundle load 0.61 s, batch inference 376 ms, tile counts 25 / 121 / 441, tissue skip 36 of 121, descriptor shape (132,), and the four calibration cases.
+</p>
+
+</main>
+</div>
+</body>
+</html>

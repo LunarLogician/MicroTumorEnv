@@ -1,12 +1,15 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../providers/patient_provider.dart';
 import '../providers/session_provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/web_image_picker_stub.dart'
+    if (dart.library.html) '../utils/web_image_picker_web.dart';
 import '../widgets/platform_ui.dart';
 
 class UploadScreen extends ConsumerStatefulWidget {
@@ -22,7 +25,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
   final _formKey = GlobalKey<FormState>();
   final _mppController = TextEditingController();
   String? _selectedPatientId;
-  XFile? _selectedImage;
+  String? _selectedFileName;
   Uint8List? _selectedImageBytes;
   String _analysisMode = 'NUCLEI_ONLY';
 
@@ -49,7 +52,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
         );
         return;
       }
-      if (_selectedImage == null || _selectedImageBytes == null) {
+      if (_selectedFileName == null || _selectedImageBytes == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Choose the original biopsy image to continue.'),
@@ -66,7 +69,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
       final launch = await notifier.uploadAndAnalyzeV2(
         patientId: _selectedPatientId!,
         bytes: _selectedImageBytes!,
-        filename: _selectedImage!.name,
+        filename: _selectedFileName!,
         analysisMode: _analysisMode,
         mpp: parsedMpp,
       );
@@ -101,11 +104,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
     }
   }
 
-  Future<void> _pickImage(ImageSource source) async {
-    // Do not resize or recompress: V2 persists and analyzes the original bytes.
-    final image = await ImagePicker().pickImage(source: source);
-    if (image == null) return;
-    final bytes = await image.readAsBytes();
+  void _handlePickedBytes(String fileName, Uint8List bytes) {
     if (!mounted) return;
     if (bytes.length > 100 * 1024 * 1024) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -114,13 +113,50 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
       return;
     }
     setState(() {
-      _selectedImage = image;
+      _selectedFileName = fileName;
       _selectedImageBytes = bytes;
     });
   }
 
+  Future<void> _loadBundledSample() async {
+    try {
+      final data = await rootBundle.load('assets/images/he_biopsy_sample.jpg');
+      _handlePickedBytes('he_biopsy_sample.jpg', data.buffer.asUint8List());
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not load sample H&E image: $e'),
+          backgroundColor: AppPalette.danger,
+        ),
+      );
+    }
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      // Do not resize or recompress: V2 persists and analyzes the original bytes.
+      final image = await ImagePicker().pickImage(source: source);
+      if (image == null) return;
+      final bytes = await image.readAsBytes();
+      _handlePickedBytes(image.name, bytes);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not read selected image: $e'),
+          backgroundColor: AppPalette.danger,
+        ),
+      );
+    }
+  }
+
   Future<void> _chooseImageSource() async {
-    if (kIsWeb || isDesktopWidth(context)) {
+    if (kIsWeb) {
+      await _pickImage(ImageSource.gallery);
+      return;
+    }
+    if (isDesktopWidth(context)) {
       await _pickImage(ImageSource.gallery);
       return;
     }
@@ -212,14 +248,14 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
                 child: Text('Confirm no tumor'),
               ),
             ],
-            onChanged: _selectedImage == null
+            onChanged: _selectedFileName == null
                 ? null
                 : (value) => setState(() => _analysisMode = value!),
           ),
           const SizedBox(height: 16),
           TextFormField(
             controller: _mppController,
-            enabled: _selectedImage != null,
+            enabled: _selectedFileName != null,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: const InputDecoration(
               labelText: 'Microns per pixel (optional)',
@@ -227,7 +263,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
               prefixIcon: Icon(Icons.straighten),
             ),
             validator: (value) {
-              if (_selectedImage == null ||
+              if (_selectedFileName == null ||
                   value == null ||
                   value.trim().isEmpty) {
                 return null;
@@ -305,10 +341,10 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
       title: 'Upload H&E Biopsy Patch',
       subtitle:
           'Preserves original bytes over overlapping 256×256 tiles without recompression',
-      trailing: _selectedImage != null
+      trailing: _selectedFileName != null
           ? TextButton.icon(
               onPressed: () => setState(() {
-                _selectedImage = null;
+                _selectedFileName = null;
                 _selectedImageBytes = null;
               }),
               icon: const Icon(Icons.close, size: 16),
@@ -318,55 +354,91 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          InkWell(
-            onTap: isLoading ? null : _chooseImageSource,
-            borderRadius: BorderRadius.circular(10),
-            child: Container(
-              height: _selectedImageBytes != null ? 320 : 220,
-              decoration: BoxDecoration(
-                color: AppPalette.surfaceElevated,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: _selectedImageBytes != null
-                      ? AppPalette.primary.withValues(alpha: 0.45)
-                      : AppPalette.borderStrong,
+          WebFileInputOverlay(
+            enabled: !isLoading,
+            onFilePicked: (picked) =>
+                _handlePickedBytes(picked.name, picked.bytes),
+            child: InkWell(
+              onTap: isLoading ? null : (kIsWeb ? () {} : _chooseImageSource),
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                height: _selectedImageBytes != null ? 320 : 220,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: AppPalette.surfaceElevated,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: _selectedImageBytes != null
+                        ? AppPalette.primary.withValues(alpha: 0.45)
+                        : AppPalette.borderStrong,
+                  ),
                 ),
-              ),
-              child: _selectedImageBytes != null
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(9),
-                      child: Image.memory(
-                        _selectedImageBytes!,
-                        fit: BoxFit.contain,
+                child: _selectedImageBytes != null
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(9),
+                        child: Image.memory(
+                          _selectedImageBytes!,
+                          fit: BoxFit.contain,
+                        ),
+                      )
+                    : const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.cloud_upload_outlined,
+                              size: 44, color: AppPalette.primaryLight),
+                          SizedBox(height: 12),
+                          Text(
+                            'Click to select H&E biopsy image',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: AppPalette.textPrimary,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'PNG, TIFF, or JPEG up to 100 MB',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: AppPalette.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
-                    )
-                  : const Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.cloud_upload_outlined,
-                            size: 44, color: AppPalette.primaryLight),
-                        SizedBox(height: 12),
-                        Text(
-                          'Click to select H&E biopsy image',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: AppPalette.textPrimary,
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'PNG, TIFF, or JPEG up to 100 MB',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: AppPalette.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
+              ),
             ),
           ),
-          if (_selectedImage != null && _selectedImageBytes != null) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: WebFileInputOverlay(
+                  enabled: !isLoading,
+                  onFilePicked: (picked) =>
+                      _handlePickedBytes(picked.name, picked.bytes),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: isLoading
+                          ? null
+                          : (kIsWeb ? () {} : _chooseImageSource),
+                      icon: const Icon(Icons.upload_file, size: 17),
+                      label: Text(_selectedFileName == null
+                          ? 'Choose biopsy image from device'
+                          : 'Change image'),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              OutlinedButton.icon(
+                onPressed: isLoading ? null : _loadBundledSample,
+                icon: const Icon(Icons.biotech_outlined, size: 17),
+                label: const Text('Use Sample H&E'),
+              ),
+            ],
+          ),
+          if (_selectedFileName != null && _selectedImageBytes != null) ...[
             const SizedBox(height: 12),
             Row(
               children: [
@@ -375,7 +447,7 @@ class _UploadScreenState extends ConsumerState<UploadScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    _selectedImage!.name,
+                    _selectedFileName!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(

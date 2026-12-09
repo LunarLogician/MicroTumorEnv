@@ -213,34 +213,49 @@ class _FloatingNav extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          InkWell(
-                            borderRadius: BorderRadius.circular(8),
-                            onTap: () => onSelect(_Sec.home),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _LogoMark(size: 30),
-                                SizedBox(width: 10),
-                                Text(
-                                  'TME-Insight',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: _ink,
-                                    letterSpacing: -0.3,
+                          Flexible(
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: () => onSelect(_Sec.home),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _LogoMark(size: 30),
+                                  SizedBox(width: 10),
+                                  Flexible(
+                                    child: Text(
+                                      'TME-Insight',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                        color: _ink,
+                                        letterSpacing: -0.3,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                           const Spacer(),
                           if (wide)
-                            for (final s in _items)
-                              _NavItem(
-                                label: s.label,
-                                selected: active.value == s,
-                                onTap: () => onSelect(s),
+                            Flexible(
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    for (final s in _items)
+                                      _NavItem(
+                                        label: s.label,
+                                        selected: active.value == s,
+                                        onTap: () => onSelect(s),
+                                      ),
+                                  ],
+                                ),
                               ),
+                            ),
                           if (wide) const SizedBox(width: 10),
                           if (!wide)
                             PopupMenuButton<_Sec>(
@@ -1257,7 +1272,9 @@ class _TechMarqueeState extends State<_TechMarquee>
     _ticker = createTicker((elapsed) {
       final dt = (elapsed - _last).inMicroseconds / 1e6;
       _last = elapsed;
-      if (!_controller.hasClients) return;
+      if (!_controller.hasClients || !_controller.position.hasContentDimensions) {
+        return;
+      }
       _offset += 42 * dt;
       _controller.jumpTo(_offset);
     })..start();
@@ -1464,7 +1481,7 @@ class _ProductSection extends StatelessWidget {
                 const _BentoReport(),
               ];
               if (!wide) {
-                const heights = [400.0, 470.0, 360.0, 360.0, 360.0];
+                const heights = [460.0, 535.0, 415.0, 380.0, 380.0];
                 return Column(
                   children: [
                     for (var i = 0; i < cards.length; i++)
@@ -1480,7 +1497,7 @@ class _ProductSection extends StatelessWidget {
               return Column(
                 children: [
                   SizedBox(
-                    height: 410,
+                    height: 510,
                     child: Row(
                       children: [
                         Expanded(
@@ -1500,7 +1517,7 @@ class _ProductSection extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   SizedBox(
-                    height: 350,
+                    height: 410,
                     child: Row(
                       children: [
                         Expanded(child: _Reveal(child: cards[2])),
@@ -1631,7 +1648,7 @@ class _BentoClasses extends StatelessWidget {
           const Spacer(),
           for (final r in rows)
             Padding(
-              padding: const EdgeInsets.only(bottom: 9),
+              padding: const EdgeInsets.only(bottom: 7),
               child: _ClassRow(name: r.$1, color: r.$2),
             ),
           const SizedBox(height: 2),
@@ -1655,7 +1672,7 @@ class _ClassRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.03),
         borderRadius: BorderRadius.circular(10),
@@ -3356,13 +3373,16 @@ class _Eyebrow extends StatelessWidget {
       children: [
         Container(width: 18, height: 1.5, color: color),
         const SizedBox(width: 10),
-        Text(
-          text,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            color: color,
-            letterSpacing: 1.5,
+        Flexible(
+          child: Text(
+            text,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: color,
+              letterSpacing: 1.5,
+            ),
           ),
         ),
       ],
@@ -3658,12 +3678,15 @@ class _PrimaryButtonState extends State<_PrimaryButton> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  widget.label,
-                  style: TextStyle(
-                    fontSize: d ? 13.5 : 15,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.black,
+                Flexible(
+                  child: Text(
+                    widget.label,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: d ? 13.5 : 15,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black,
+                    ),
                   ),
                 ),
                 if (!d) ...[

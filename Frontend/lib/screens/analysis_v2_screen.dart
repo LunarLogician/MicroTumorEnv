@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -109,18 +111,48 @@ class _AnalysisV2ScreenState extends ConsumerState<AnalysisV2Screen> {
     }
   }
 
+  static const _downloadsChannel =
+      MethodChannel('com.example.tme_insight/downloads');
+
   Future<void> _downloadReport() async {
     setState(() => _downloadingReport = true);
     try {
-      final directory = await getApplicationDocumentsDirectory();
-      final path = '${directory.path}/tme-insight-${widget.analysisRunId}.pdf';
-      await ref
-          .read(apiServiceProvider)
-          .downloadV2Report(widget.analysisRunId, path);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Report saved to $path')),
-      );
+      final fileName = 'tme-insight-${widget.analysisRunId}.pdf';
+      final isAndroid =
+          !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+      if (isAndroid) {
+        final tempDir = await getTemporaryDirectory();
+        final tempPath = '${tempDir.path}/$fileName';
+        await ref
+            .read(apiServiceProvider)
+            .downloadV2Report(widget.analysisRunId, tempPath);
+        final savedLocation = await _downloadsChannel.invokeMethod<String>(
+          'saveToDownloads',
+          {
+            'fileName': fileName,
+            'sourcePath': tempPath,
+            'mimeType': 'application/pdf',
+          },
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Report saved to ${savedLocation ?? 'Downloads/$fileName'}'),
+          ),
+        );
+      } else {
+        final directory =
+            await getDownloadsDirectory() ?? await getApplicationDocumentsDirectory();
+        final path = '${directory.path}/$fileName';
+        await ref
+            .read(apiServiceProvider)
+            .downloadV2Report(widget.analysisRunId, path);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Report saved to $path')),
+        );
+      }
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

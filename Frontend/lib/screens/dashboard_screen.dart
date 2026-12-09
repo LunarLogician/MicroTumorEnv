@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../config/app_config.dart';
 import '../models/dashboard_data.dart';
 import '../providers/auth_provider.dart';
 import '../providers/dashboard_provider.dart';
@@ -111,13 +112,27 @@ class DashboardScreen extends ConsumerWidget {
           padding: EdgeInsets.symmetric(vertical: 80),
           child: Center(child: CircularProgressIndicator()),
         ),
-        error: (_, __) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 80),
+        error: (err, _) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 80, horizontal: 24),
           child: Center(
-            child: FilledButton.icon(
-              onPressed: () => ref.invalidate(dashboardProvider),
-              icon: const Icon(Icons.refresh),
-              label: const Text('Retry dashboard'),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'API: ${AppConfig.apiBaseUrl}\n$err',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppPalette.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () => ref.invalidate(dashboardProvider),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Retry dashboard'),
+                ),
+              ],
             ),
           ),
         ),
